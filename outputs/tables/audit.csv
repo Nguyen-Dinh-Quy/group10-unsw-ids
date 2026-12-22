@@ -1,0 +1,13 @@
+check,train,test,note
+rows read,175341,82332,no rows removed; official split kept
+columns,45,45,
+missing values (all columns),0,0,
+labels changed by trimming / aliases,0,0,
+service = '-' (no service identified),94168,47153,"kept as its own category, not treated as missing"
+"is_ftp_login values outside {0, 1}",22,4,"documented as binary; kept as a count, see binary_flag_values.csv"
+"is_sm_ips_ports values outside {0, 1}",0,0,"documented as binary; kept as a count, see binary_flag_values.csv"
+proto: distinct values,133,131,
+service: distinct values,13,13,
+state: distinct values,9,7,"test-only values: ['ACC', 'CLO']"
+exact duplicate rows (ignoring id),67601,26387,kept; reported as a limitation
+test rows identical to a training row,,4247,5.2% of the test set

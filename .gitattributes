@@ -1,0 +1,15 @@
+# Source files: stored with LF line endings, checked out natively.
+* text=auto
+
+# Data, results and checksum files are verified by SHA-256, so git must keep
+# their bytes exactly as written (no line-ending conversion on any OS).
+*.csv -text
+*.json -text
+*.sha256 -text
+data/raw/SHA256SUMS.txt -text
+outputs/** -text
+
+# Binary files
+*.png binary
+*.pdf binary
+*.xlsx binary

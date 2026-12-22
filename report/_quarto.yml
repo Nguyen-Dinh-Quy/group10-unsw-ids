@@ -1,0 +1,18 @@
+# Report settings required by the Phase 2 brief: Times New Roman 12pt, ~2.5 cm margins.
+# One render produces both formats: report.md (Markdown source for GitHub) and report.pdf.
+format:
+  gfm:
+    output-file: report.md
+  typst:
+    output-file: report.pdf
+    papersize: a4
+    mainfont: "Times New Roman"
+    fontsize: 12pt
+    margin:
+      x: 2.5cm
+      y: 2.5cm
+    section-numbering: "1.1"
+
+execute:
+  echo: false      # code lives in scripts/; the report shows results
+  warning: false

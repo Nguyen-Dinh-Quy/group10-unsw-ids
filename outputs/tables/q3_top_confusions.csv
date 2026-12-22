@@ -1,0 +1,11 @@
+true_class,predicted_class,flows,share_of_true_class
+Normal,Fuzzers,7659,0.207
+DoS,Exploits,1824,0.446075
+Fuzzers,Exploits,1325,0.218575
+DoS,Backdoor,1159,0.283443
+Exploits,Backdoor,1098,0.0986346
+Fuzzers,Normal,890,0.146816
+Normal,Exploits,694,0.0187568
+Analysis,Exploits,509,0.751846
+Normal,Analysis,501,0.0135405
+Backdoor,Exploits,459,0.787307

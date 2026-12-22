@@ -1,0 +1,3 @@
+rule,threshold,precision,recall,missed_attacks,false_alarms,false_alarm_rate
+default 0.5,0.5,0.817439,0.983985,726,9962,0.269243
+recall >= 0.99,0.445,0.80146,0.990404,435,11122,0.300595

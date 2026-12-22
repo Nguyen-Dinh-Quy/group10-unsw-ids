@@ -1,0 +1,43 @@
+name,original_name,type,description,in_dictionary
+dur,dur,float,Record total duration,True
+proto,proto,nominal,Transaction protocol,True
+service,service,nominal,"http, ftp, smtp, ssh, dns, ftp-data ,irc  and (-) if not much used service",True
+state,state,nominal,"Indicates to the state and its dependent protocol, e.g. ACC, CLO, CON, ECO, ECR, FIN, INT, MAS, PAR, REQ, RST, TST, TXD, URH, URN, and (-) (if not used state)",True
+spkts,Spkts,integer,Source to destination packet count ,True
+dpkts,Dpkts,integer,Destination to source packet count,True
+sbytes,sbytes,integer,Source to destination transaction bytes ,True
+dbytes,dbytes,integer,Destination to source transaction bytes,True
+rate,,,,False
+sttl,sttl,integer,Source to destination time to live value ,True
+dttl,dttl,integer,Destination to source time to live value,True
+sload,Sload,float,Source bits per second,True
+dload,Dload,float,Destination bits per second,True
+sloss,sloss,integer,Source packets retransmitted or dropped ,True
+dloss,dloss,integer,Destination packets retransmitted or dropped,True
+sinpkt,Sintpkt,float,Source interpacket arrival time (mSec),True
+dinpkt,Dintpkt,float,Destination interpacket arrival time (mSec),True
+sjit,Sjit,float,Source jitter (mSec),True
+djit,Djit,float,Destination jitter (mSec),True
+swin,swin,integer,Source TCP window advertisement value,True
+stcpb,stcpb,integer,Source TCP base sequence number,True
+dtcpb,dtcpb,integer,Destination TCP base sequence number,True
+dwin,dwin,integer,Destination TCP window advertisement value,True
+tcprtt,tcprtt,float,"TCP connection setup round-trip time, the sum of synack and ackdat.",True
+synack,synack,float,"TCP connection setup time, the time between the SYN and the SYN_ACK packets.",True
+ackdat,ackdat,float,"TCP connection setup time, the time between the SYN_ACK and the ACK packets.",True
+smean,smeansz,integer,Mean of the ?ow packet size transmitted by the src ,True
+dmean,dmeansz,integer,Mean of the ?ow packet size transmitted by the dst ,True
+trans_depth,trans_depth,integer,Represents the pipelined depth into the connection of http request/response transaction,True
+response_body_len,res_bdy_len,integer,Actual uncompressed content size of the data transferred from the servers http service.,True
+ct_srv_src,ct_srv_src,integer,No. of connections that contain the same service (14) and source address (1) in 100 connections according to the last time (26).,True
+ct_state_ttl,ct_state_ttl,integer,No. for each state (6) according to specific range of values for source/destination time to live (10) (11).,True
+ct_dst_ltm,ct_dst_ltm,integer,No. of connections of the same destination address (3) in 100 connections according to the last time (26).,True
+ct_src_dport_ltm,ct_src_dport_ltm,integer,No of connections of the same source address (1) and the destination port (4) in 100 connections according to the last time (26).,True
+ct_dst_sport_ltm,ct_dst_sport_ltm,integer,No of connections of the same destination address (3) and the source port (2) in 100 connections according to the last time (26).,True
+ct_dst_src_ltm,ct_dst_src_ltm,integer,No of connections of the same source (1) and the destination (3) address in in 100 connections according to the last time (26).,True
+is_ftp_login,is_ftp_login,binary,If the ftp session is accessed by user and password then 1 else 0. ,True
+ct_ftp_cmd,ct_ftp_cmd,integer,No of flows that has a command in ftp session.,True
+ct_flw_http_mthd,ct_flw_http_mthd,integer,No. of flows that has methods such as Get and Post in http service.,True
+ct_src_ltm,ct_src_ ltm,integer,No. of connections of the same source address (1) in 100 connections according to the last time (26).,True
+ct_srv_dst,ct_srv_dst,integer,No. of connections that contain the same service (14) and destination address (3) in 100 connections according to the last time (26).,True
+is_sm_ips_ports,is_sm_ips_ports,binary,"If source (1) and destination (3)IP addresses equal and port numbers (2)(4)  equal then, this variable takes value 1 else 0",True

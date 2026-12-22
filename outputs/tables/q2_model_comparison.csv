@@ -1,0 +1,11 @@
+task,model,model_name,accuracy,balanced_accuracy,macro_f1,macro_f1_ci_low,macro_f1_ci_high,roc_auc,average_precision
+multi,dummy,Most frequent class,0.4494,0.1,0.0620119,0.0616873,0.0623602,,
+multi,logreg,Logistic regression,0.727688,0.401438,0.368083,0.360215,0.378246,,
+multi,tree,Decision tree,0.734818,0.534599,0.503406,0.489563,0.515074,,
+multi,rf,Random Forest,0.757336,0.555059,0.516553,0.502856,0.528686,,
+multi,rf_balanced,"RF, balanced class weights",0.693023,0.626957,0.512505,0.500119,0.52334,,
+multi,rf_no_ttl,RF without TTL features,0.753012,0.529607,0.492526,0.476401,0.505202,,
+binary,dummy,Most frequent class,0.5506,0.5,0.355088,0.353559,0.3565,0.5,0.5506
+binary,logreg,Logistic regression,0.837888,0.822146,0.828089,0.825225,0.830516,0.966153,0.974606
+binary,tree,Decision tree,0.863504,0.8531,0.85844,0.855999,0.86079,0.855546,0.815073
+binary,rf,Random Forest,0.870293,0.857492,0.864113,0.861744,0.866257,0.978063,0.9822

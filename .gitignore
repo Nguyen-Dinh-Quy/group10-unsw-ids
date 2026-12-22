@@ -1,0 +1,23 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Rebuilt by the pipeline
+data/processed/
+# Trained models are rebuilt by scripts/03_train.py (the main forest is ~77 MB);
+# best_params.json and feature_spec.json are committed so training is reproducible.
+models/*.joblib
+outputs/train_log.json
+
+# Quarto working files
+report/.quarto/
+*.quarto_ipynb
+
+# Large raw UNSW-NB15 files (about 160 MB each); only the partitioned sets are committed
+data/raw/UNSW-NB15_[1-4].csv
+
+# Kaggle credentials must never be committed
+kaggle.json

@@ -1,0 +1,108 @@
+{
+  "multi": {
+    "dummy": {
+      "accuracy": 0.4494,
+      "balanced_accuracy": 0.1,
+      "macro_f1": 0.062,
+      "macro_f1_ci_low": 0.0617,
+      "macro_f1_ci_high": 0.0624
+    },
+    "logreg": {
+      "accuracy": 0.7277,
+      "balanced_accuracy": 0.4014,
+      "macro_f1": 0.3681,
+      "macro_f1_ci_low": 0.3602,
+      "macro_f1_ci_high": 0.3782
+    },
+    "tree": {
+      "accuracy": 0.7348,
+      "balanced_accuracy": 0.5346,
+      "macro_f1": 0.5034,
+      "macro_f1_ci_low": 0.4896,
+      "macro_f1_ci_high": 0.5151
+    },
+    "rf": {
+      "accuracy": 0.7573,
+      "balanced_accuracy": 0.5551,
+      "macro_f1": 0.5166,
+      "macro_f1_ci_low": 0.5029,
+      "macro_f1_ci_high": 0.5287
+    },
+    "rf_balanced": {
+      "accuracy": 0.693,
+      "balanced_accuracy": 0.627,
+      "macro_f1": 0.5125,
+      "macro_f1_ci_low": 0.5001,
+      "macro_f1_ci_high": 0.5233
+    },
+    "rf_no_ttl": {
+      "accuracy": 0.753,
+      "balanced_accuracy": 0.5296,
+      "macro_f1": 0.4925,
+      "macro_f1_ci_low": 0.4764,
+      "macro_f1_ci_high": 0.5052
+    }
+  },
+  "binary": {
+    "dummy": {
+      "accuracy": 0.5506,
+      "macro_f1": 0.3551,
+      "macro_f1_ci_low": 0.3536,
+      "macro_f1_ci_high": 0.3565,
+      "roc_auc": 0.5,
+      "average_precision": 0.5506
+    },
+    "logreg": {
+      "accuracy": 0.8379,
+      "macro_f1": 0.8281,
+      "macro_f1_ci_low": 0.8252,
+      "macro_f1_ci_high": 0.8305,
+      "roc_auc": 0.9662,
+      "average_precision": 0.9746
+    },
+    "tree": {
+      "accuracy": 0.8635,
+      "macro_f1": 0.8584,
+      "macro_f1_ci_low": 0.856,
+      "macro_f1_ci_high": 0.8608,
+      "roc_auc": 0.8555,
+      "average_precision": 0.8151
+    },
+    "rf": {
+      "accuracy": 0.8703,
+      "macro_f1": 0.8641,
+      "macro_f1_ci_low": 0.8617,
+      "macro_f1_ci_high": 0.8663,
+      "roc_auc": 0.9781,
+      "average_precision": 0.9822
+    }
+  },
+  "rf_worst_class": {
+    "class": "Analysis",
+    "recall": 0.0
+  },
+  "rf_top_confusion": {
+    "true_class": "Normal",
+    "predicted_class": "Fuzzers",
+    "flows": 7659.0,
+    "share_of_true_class": 0.207
+  },
+  "alert_threshold": {
+    "rule": "recall >= 0.99",
+    "threshold": 0.445,
+    "precision": 0.8015,
+    "recall": 0.9904,
+    "missed_attacks": 435.0,
+    "false_alarms": 11122.0,
+    "false_alarm_rate": 0.3006
+  },
+  "top_permutation_features": [
+    "sttl",
+    "sbytes",
+    "smean",
+    "service",
+    "ct_dst_src_ltm"
+  ],
+  "n_test": 82332,
+  "n_bootstrap": 1000
+}

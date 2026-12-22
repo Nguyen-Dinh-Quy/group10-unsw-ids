@@ -1,0 +1,12 @@
+flag,value,rows,split
+is_ftp_login,0,81654,test
+is_ftp_login,1,674,test
+is_ftp_login,2,4,test
+is_sm_ips_ports,0,81416,test
+is_sm_ips_ports,1,916,test
+is_ftp_login,0,172774,train
+is_ftp_login,1,2545,train
+is_ftp_login,2,6,train
+is_ftp_login,4,16,train
+is_sm_ips_ports,0,172579,train
+is_sm_ips_ports,1,2762,train

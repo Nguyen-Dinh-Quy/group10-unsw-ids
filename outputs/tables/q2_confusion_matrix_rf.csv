@@ -1,0 +1,11 @@
+true_class,Normal,Generic,Exploits,Fuzzers,DoS,Reconnaissance,Analysis,Backdoor,Shellcode,Worms
+Normal,27974,5,694,7659,36,4,501,0,126,1
+Generic,9,18401,362,27,39,1,0,4,23,5
+Exploits,86,36,8944,266,134,165,329,1098,70,4
+Fuzzers,890,8,1325,3262,35,8,38,259,236,1
+DoS,28,35,1824,125,532,21,327,1159,37,1
+Reconnaissance,9,2,392,34,19,2820,45,141,34,0
+Analysis,5,0,509,2,10,0,0,151,0,0
+Backdoor,2,6,459,4,9,0,0,99,4,0
+Shellcode,8,0,42,23,9,1,0,0,295,0
+Worms,1,1,16,0,0,0,0,0,0,26

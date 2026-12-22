@@ -1,0 +1,50 @@
+{
+  "dataset": "UNSW-NB15 (Moustafa and Slay, UNSW Canberra)",
+  "official_page": "https://research.unsw.edu.au/projects/unsw-nb15-dataset",
+  "source_used": "https://www.kaggle.com/datasets/mrwellsdavid/unsw-nb15 (kagglehub)",
+  "fetched_at_utc": "2026-12-21T15:15:02+00:00",
+  "python": "3.14.7",
+  "pandas": "3.0.6",
+  "roles": {
+    "train": "UNSW_NB15_testing-set.csv",
+    "test": "UNSW_NB15_training-set.csv"
+  },
+  "files": {
+    "UNSW_NB15_training-set.csv": {
+      "rows": 82332,
+      "columns": 45,
+      "attack_cat_counts": {
+        "Normal": 37000,
+        "Generic": 18871,
+        "Exploits": 11132,
+        "Fuzzers": 6062,
+        "DoS": 4089,
+        "Reconnaissance": 3496,
+        "Analysis": 677,
+        "Backdoor": 583,
+        "Shellcode": 378,
+        "Worms": 44
+      }
+    },
+    "UNSW_NB15_testing-set.csv": {
+      "rows": 175341,
+      "columns": 45,
+      "attack_cat_counts": {
+        "Normal": 56000,
+        "Generic": 40000,
+        "Exploits": 33393,
+        "Fuzzers": 18184,
+        "DoS": 12264,
+        "Reconnaissance": 10491,
+        "Analysis": 2000,
+        "Backdoor": 1746,
+        "Shellcode": 1133,
+        "Worms": 130
+      }
+    },
+    "NUSW-NB15_features.csv": {
+      "rows": 49,
+      "encoding": "latin-1"
+    }
+  }
+}
