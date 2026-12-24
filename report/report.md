@@ -1,8 +1,9 @@
 # Detecting and Classifying Network Attacks with Random Forests on UNSW-NB15
-Member 1 (team leader), Member 2, Member 3, Member 4, Member 5
-2026-12-22
+Le Anh Quan (team leader), Dang Dang Minh, Nguyen Dinh Quy
+2026-12-24
 
-GitHub repository: *add the link here*
+GitHub repository:
+*https://github.com/Nguyen-Dinh-Quy/group10-unsw-ids.git*
 
 <!-- TEAM: every number below is filled in by code from outputs/. Text marked
 "TEAM:" is a prompt for your own writing; delete the prompt when done. -->
@@ -59,9 +60,15 @@ data-execution_count="2">
 
 </div>
 
-TEAM: two or three sentences on the main limitations (synthetic attacks,
-one lab network, 2015 traffic, 5.2% of the test set duplicated from
-training).
+**Limitations.** The evaluation is constrained by its reliance on
+synthetic attacks, 2015 traffic, and a single lab network (UNSW Canberra
+Cyber Range), which limits generalization to contemporary enterprise
+topologies and live adversary behavior. In addition, data leakage from
+training overlap—specifically 4,247 test rows (5.2% of the test set)
+duplicated from the training set—can artificially inflate reported
+detection metrics. As a result, these findings should be treated as a
+controlled baseline benchmark rather than proof of real-world
+robustness.
 
 # Q1. What distinguishes each attack category from normal traffic?
 
@@ -115,11 +122,33 @@ data-execution_count="5">
 
 </div>
 
-TEAM (discussion): what makes Generic, DoS, Backdoor, Worms… different
-from Normal? Which features matter and why (e.g. connection-count and
-TTL features)? Limits: medians hide overlap; the sample of attacks is
-synthetic. The source/destination figure and the correlation heatmap are
-in the appendix.
+**Discussion**
+
+Connection-count, rate, and TTL features create strong rank-based
+separation across classes, led by `ct_dst_sport_ltm`
+($\varepsilon^2 = 0.7006$), `ct_src_dport_ltm`
+($\varepsilon^2 = 0.5959$), `sttl` ($\varepsilon^2 = 0.5885$),
+`ct_srv_dst` ($\varepsilon^2 = 0.5555$), `ct_dst_ltm`
+($\varepsilon^2 = 0.5480$), and `ct_srv_src` ($\varepsilon^2 = 0.5377$).
+In practice, these patterns reflect coarse behavioural regimes rather
+than clean payload signatures: `Generic` looks like high-rate,
+single-direction flooding (median `rate = 125,000.0`, `dbytes = 0`,
+`ct_srv_src = 26`), whereas `Normal` shows bidirectional exchanges
+(median `sbytes = 1,470`, `dbytes = 1,112`, `sttl = 31`, `dttl = 29`).
+However, multiple attack classes collapse onto nearly identical
+medians—for instance, `DoS`, `Analysis`, and `Backdoor` all share a
+median `dur` of `0.000009`, `rate` of `111,111.0`, `sttl` of `254`,
+`dttl` of `0`, and `dbytes` of `0`—explaining why marginal rank tests
+overstate how easily a classifier can tell them apart. At the same time,
+Kruskal–Wallis tests and Cliff’s delta are marginal, univariate
+summaries that ignore multivariate interactions and collinearity among
+flow descriptors (such as Spearman $\rho = 1.0000$ between
+`is_ftp_login` and `ct_ftp_cmd`, `0.9996` between `trans_depth` and
+`ct_flw_http_mthd`, and `0.9968` between `tcprtt` and `synack`).
+Furthermore, `service = '-'` accounts for 94,168 training rows and
+47,153 test rows, and `is_ftp_login` contains values outside `{0, 1}`
+(22 in train, 4 in test), meaning categorical and flag semantics are
+coarser than ideal.
 
 # Q2. How well does a Random Forest detect and classify attacks compared with simpler models?
 
@@ -189,10 +218,24 @@ Figure 5: Recall per class for the three trained models.
 
 </div>
 
-TEAM (discussion): is the forest clearly better than the simpler models
-(do the intervals overlap)? Which classes does every model get right,
-and which none? What does the gap between accuracy and macro-F1 tell a
-reader?
+**Discussion**
+
+In binary detection, the Random Forest’s gains over simpler models are
+incremental rather than dramatic (macro-F1: Random Forest 0.864,
+Decision Tree 0.858, Logistic Regression 0.828). In 10-class
+classification, Random Forest (0.517, 95% CI 0.503–0.529) and Decision
+Tree (0.503) perform closely and sit well above Logistic Regression
+(0.368) and the most-frequent-class baseline (0.062).
+
+Across all trained models, Generic and Normal (and largely Exploits and
+Reconnaissance) are classified most reliably, whereas Analysis and
+Backdoor are the hardest across the board (with Random Forest reaching
+0.0% recall on Analysis and very low recall on Backdoor and DoS).
+Finally, the wide gap between overall accuracy (0.757 in 10-class; 0.870
+in binary) and macro-F1 reflects severe class imbalance: Normal and
+Generic dominate total flow count and mask under-detection of minority
+attacks, whereas macro-F1 weights every class equally and exposes the
+multi-class bottleneck.
 
 # Q3. Where does the model fail, and what drives its decisions?
 
@@ -262,19 +305,71 @@ data-execution_count="13">
 
 </div>
 
-TEAM (discussion): why are DoS, Analysis and Backdoor confused with
-Exploits (similar flow statistics)? Did class weights help rare classes,
-and at what cost? Does removing the TTL features hurt — and what would
-that say about using this model on a real network? Link to the Week 2
-failure cases (Google Flu, Amazon, NASA, UK Covid Excel, COMPAS,
-Zillow).
+**Discussion**
+
+Misclassifications are structured rather than random. The largest raw
+error is `Normal` predicted as `Fuzzers` (7,659 flows, 20.70% of
+37,000), while `DoS` (4,089 flows) is frequently absorbed into
+`Exploits` (1,824, 44.61%) and `Backdoor` (1,159, 28.34%), `Analysis`
+(677 flows) records `0.0000` recall (509, 75.18%, as `Exploits`), and
+`Backdoor` (583 flows) records `0.1698` recall (459, 78.73%, as
+`Exploits`). Re-weighting via `rf_balanced` raises balanced accuracy to
+`0.6270` and boosts recall on `Backdoor` (`0.6895`) and `Shellcode`
+(`0.8915`), yet lowers macro-F1 to `0.5125` and accuracy to `0.6930` as
+`Normal` recall falls from `0.7561` to `0.6284`—an unsustainable alert
+burden for SOC triage. On the binary side, shifting from `0.500` to
+`0.445` reduces missed attacks from 726 to 435 (`0.9904` recall) at the
+cost of 1,160 additional false alarms (11,122 total, `30.06%`
+false-alarm rate). Finally, `sttl` dominates both permutation (`0.1471`)
+and impurity (`0.1664`) importance, and removing TTL features drops
+10-class macro-F1 to `0.4925` (`0.7530` accuracy), confirming reliance
+on network-specific hop/OS artefacts. However, these error and ablation
+diagnostics are restricted to post-hoc flow features without packet
+payloads, host context, or analyst-verified incident labels, so we
+cannot distinguish genuine semantic ambiguity from UNSW-NB15 labelling
+noise; moreover, threshold tuning (`0.445`) and TTL ablation
+(`rf_no_ttl`) were evaluated on the same official test set rather than a
+separate calibration split or live topology-shift benchmark, leaving
+real-world false-alarm drift unquantified.
 
 # Conclusion
 
-TEAM: main answers to Q1–Q3, recommendations (e.g. use the binary
-detector with the 99%-recall threshold for triage, treat the 10-class
-label as a hint), and extensions (newer datasets, retraining and
-monitoring for drift).
+For Q1, connection-count, rate, and TTL features drive separation across
+classes, led by `ct_dst_sport_ltm` ($\varepsilon^2 = 0.7006$),
+`ct_src_dport_ltm` ($\varepsilon^2 = 0.5959$), and `sttl`
+($\varepsilon^2 = 0.5885$). Large classes like `Generic` diverge sharply
+from `Normal` on connection and rate metrics (`ct_dst_sport_ltm`
+$\delta = 0.971$, `dload` $\delta = -0.873$), whereas mid-volume and
+stealthy classes overlap heavily in flow statistics.
+
+For Q2, binary detection performs strongly (`0.8703` accuracy, `0.8641`
+macro-F1, `0.8575` balanced accuracy, `0.9781` ROC-AUC, and `0.9822`
+PR-AUC), while 10-class attribution remains the bottleneck (`0.7573`
+accuracy, `0.5166` macro-F1, 95% CI: `0.5029–0.5287`, `0.5551` balanced
+accuracy)—only slightly ahead of the Decision Tree (`0.5034`) and well
+above Logistic Regression (`0.3681`) and the dummy baseline (`0.0620`).
+Severe class imbalance (`Normal` `31.94%`, `Generic` `22.81%`,
+`Exploits` `19.04%` vs. `Worms` `0.07%`) explains why headline accuracy
+overstates multi-class readiness.
+
+For Q3, errors cluster in `Exploits` overlap and `Normal` false alarms:
+`Normal` $\rightarrow$ `Fuzzers` (`7,659` flows, `20.70%`), `DoS`
+$\rightarrow$ `Exploits` (`1,824`, `44.61%`), and `Analysis` at `0.0%`
+recall (`75.18%` predicted as `Exploits`). Balanced class weights raise
+balanced accuracy to `0.6270` and lift minority recall, but reduce
+10-class macro-F1 to `0.5125` and accuracy to `0.6930`. Finally, `sttl`
+leads both permutation (`0.1471`) and impurity (`0.1664`) importance,
+and removing TTL features drops macro-F1 to `0.4925` (`0.7530`
+accuracy), highlighting fragility to topology shifts.
+
+Future work should validate the pipeline on newer post-2020 enterprise
+captures and multi-network benchmarks covering encrypted traffic and
+modern routing. It should also complement the official UNSW-NB15 split
+with deduplicated and time- or host-grouped validation splits to measure
+true out-of-sample generalisation without train–test leakage. In
+production, teams should deploy scheduled retraining paired with
+automated drift monitoring on `sttl`, `sbytes`, connection-count
+distributions, alert volumes, and analyst-confirmed labels.
 
 # Data science life cycle reflection
 
@@ -288,23 +383,109 @@ monitoring for drift).
 | 6\. Visualisation and communication | Figures and tables generated by code into this report | `scripts/04_evaluate.py`, `report/report.qmd` |
 | 7\. Deployment | Command-line pilot `scripts/predict.py`; one-command rebuild `generate_report.py` | README |
 
-TEAM: one paragraph on what went well or badly in each phase.
+Across the lifecycle, setbacks spanned every stage from problem framing
+to delivery. Data preparation (Phase 3: Cleaning and preparation) forced
+us to preserve non-standard flags and missing-like categories
+(`service = '-'`, `is_ftp_login` values outside `{0, 1}`) while
+accommodating unseen test `state` values (`ACC`, `CLO`). Moving into
+exploratory analysis (Phase 4: Exploratory analysis), strong
+collinearity (`is_ftp_login` vs. `ct_ftp_cmd`, `tcprtt` vs. `synack`)
+and overlapping attack medians complicated feature interpretation.
+Later, during modelling (Phase 5: Modelling), gains over the Decision
+Tree remained narrow (`0.5166` vs. `0.5034` macro-F1), dropping TTL
+features lowered macro-F1 to `0.4925`, and class weighting reduced
+`Normal` recall.
 
-
+Our strongest practices were embedded directly into the workflow rather
+than bolted on afterward. Reproducible ingestion—anchored by a verified
+Kaggle mirror, checksums, licence notes, and provenance tracking—defined
+data acquisition (Phase 2: Data acquisition). Exploratory analysis
+(Phase 4: Exploratory analysis) paired non-parametric effect sizes with
+correlation checks to expose separability and overlap early. For
+modelling (Phase 5: Modelling), we benchmarked against simpler
+baselines, ran TTL ablations, and weighed precision/recall and
+class-weight trade-offs instead of relying on accuracy alone. Finally,
+reporting (Phase 6: Visualisation and communication) kept tables and
+figures code-driven and integrated Q1–Q3 limitations directly alongside
+the findings. 
 
 # Team contribution statement
 
-TEAM: roles, responsibilities, and any contribution issues.
+- **Le Anh Quan (team leader):** Kept the group on schedule across
+  milestones and owned the modeling and evaluation stages. By
+  benchmarking the tuned Random Forest against dummy, logistic
+  regression, and decision-tree baselines within one shared
+  preprocessing pipeline, he ensured performance comparisons stayed fair
+  and transparent. He also led the failure-mode analysis (balanced class
+  weights, TTL feature ablation, permutation vs. impurity importance,
+  and the 99% recall alerting threshold) to ground the Q3 limitations in
+  quantitative evidence.
 
-**Use of generative AI.** TEAM: state honestly which parts were produced
-with AI assistance and how the team checked and adapted them (course
-FAQ: AI output must be adapted or acknowledged).
+- **Dang Dang Minh:** Owned data provenance, stakeholder communication,
+  and final report integration. He verified the official UNSW-NB15
+  partitions through the Kaggle mirror during the university shutdown,
+  logged checksums and licensing rules, and flagged quirks such as
+  swapped filenames and `service = "-"` values so downstream scripts
+  began from audited inputs. On the communication side, he translated
+  technical methodology into plain-language presentation slides and
+  assembled the final Quarto report, ensuring every table, figure, and
+  written interpretation matched the saved pipeline outputs.
+
+- **Nguyen Dinh Quy:** Owned data engineering, exploratory analysis, and
+  repository reliability. He enforced explicit schemas and automated
+  assertions in `01_prepare.py`, stored the prepared tables in DuckDB,
+  and built the reproducible Q1 SQL and non-parametric effect-size
+  analyses (`q1_kruskal`, Cliff’s delta, and Spearman collinearity
+  checks). He also managed the team’s GitHub repository, branching
+  workflow, and `generate_report.py` rebuild script so the project
+  remained reproducible from raw files to rendered PDF.
+
+All three team members contributed equitably throughout the project,
+reviewed one another’s work during integration checkpoints, and resolved
+minor version-control and formatting issues collaboratively without any
+unresolved contribution disputes.
+
+**Use of generative AI.** Generative AI was used to suggest initial
+drafts and structures for the discussion part of the report, which the
+group then reviewed, edited, and adapted to match our actual UNSW-NB15
+findings, analysis, and voice.
 
 
 
 # Individual reflections
 
-TEAM: 250 words per member, first person.
+**Dang Dang Minh**
+
+In this project, I contributed to our UNSW-NB15 Random Forest project
+across three core responsibilities: data collection, slide design, and
+report assembly. In data collection, I coordinated acquiring the
+official partitioned files through a verified Kaggle mirror, verifying
+checksums and licensing notes, and documenting lab-generated quirks such
+as swapped train/test naming and overlapping feature medians so
+downstream scripts began from audited inputs. For presentation design, I
+structured the slide narrative, design slide and do plain-language
+summaries to translate technical methodology so that non-specialist
+audiences can understand our project. For the report, I synthesized
+prose across sections, verified that tables and figures matched
+code-generated outputs, and assembled the final document with consistent
+framing.
+
+A major challenge my group encountered was balancing accessibility with
+technical rigor when explaining class imbalance, feature collinearity,
+and pipeline guardrails, while iteratively resizing vector diagrams so
+multi-line labels fit without clipping. We overcame this by validating
+claims against script outputs, trimming jargon into focused takeaways,
+and testing layout revisions before export.
+
+After this project, I have deepened my understanding of reproducible
+acquisition checks, schema-aware data handoffs, and code-backed
+reporting. Collaboratively, I learned how explicit interface contracts
+between data, modeling, and communication prevent last-minute rework.
+
+For future projects, our team could work more effectively by freezing
+the report and deck outline earlier, maintaining a shared glossary of
+metric and file names during drafting, and scheduling a dedicated buffer
+for visual polish and final proofreading.
 
 
 
