@@ -2,8 +2,7 @@
 Le Anh Quan (team leader), Dang Dang Minh, Nguyen Dinh Quy
 2026-12-25
 
-GitHub repository:
-*https://github.com/Nguyen-Dinh-Quy/group10-unsw-ids.git*
+GitHub repository: <https://github.com/Nguyen-Dinh-Quy/group10-unsw-ids>
 
 <!-- TEAM: every number below is filled in by code from outputs/. Text marked
 "TEAM:" is a prompt for your own writing; delete the prompt when done. -->
@@ -35,7 +34,8 @@ classes; a glossary of the features is in the appendix
 <div id="tbl-classes">
 
 Table 1: The ten classes of `attack_cat` (descriptions after Moustafa
-and Slay, 2016).
+and Slay, 2016). The classes are highly imbalanced, so accuracy alone
+would be misleading.
 
 <div class="cell-output cell-output-display cell-output-markdown"
 data-execution_count="2">
@@ -101,6 +101,11 @@ robustness.
 
 # Q1. What distinguishes each attack category from normal traffic?
 
+**Why it matters.** Knowing which flow features separate each attack
+from normal traffic tells analysts what to monitor, and gives a check on
+whether the models in Q2 and Q3 learn sensible signals. *Code:
+`scripts/02_eda.py`.*
+
 **Approach.** Per-class medians were computed inside DuckDB with SQL
 (`outputs/tables/q1_sql_medians.sql`). Because every test on 175,341
 rows is “significant”, features are ranked by effect size:
@@ -132,33 +137,13 @@ find redundant feature pairs. These measures look at one feature at a
 time and cannot see interactions or redundancy, so Q3 checks which
 features the trained model actually relies on (permutation importance).
 
-<div id="fig-balance">
-
-<img src="report_files/figure-commonmark/fig-balance-output-1.png"
-width="620" />
-
-Figure 1: Flows per class. The classes are highly imbalanced, so
-accuracy alone would be misleading.
-
-</div>
-
-<div id="fig-effect">
-
-<img src="report_files/figure-commonmark/fig-effect-output-1.png"
-width="560" />
-
-Figure 2: Cliff’s delta of each attack class against Normal for the 15
-most separating features. Red: higher than normal traffic; blue: lower.
-
-</div>
-
 <div id="tbl-kruskal">
 
 Table 3: Features that best separate the ten classes (Kruskal–Wallis
 effect size ε²).
 
 <div class="cell-output cell-output-display cell-output-markdown"
-data-execution_count="6">
+data-execution_count="4">
 
 | feature          | epsilon_squared |
 |:-----------------|----------------:|
@@ -170,6 +155,16 @@ data-execution_count="6">
 | ct_srv_src       |           0.538 |
 
 </div>
+
+</div>
+
+<div id="fig-effect">
+
+<img src="report_files/figure-commonmark/fig-effect-output-1.png"
+width="560" />
+
+Figure 1: Cliff’s delta of each attack class against Normal for the 15
+most separating features. Red: higher than normal traffic; blue: lower.
 
 </div>
 
@@ -203,6 +198,11 @@ than ideal.
 
 # Q2. How well does a Random Forest detect and classify attacks compared with simpler models?
 
+**Why it matters.** A Random Forest is harder to explain and heavier to
+run than a single tree or a linear model, so it is only worth deploying
+if it is clearly better on the classes that matter. *Code:
+`scripts/03_train.py`, `scripts/04_evaluate.py`.*
+
 **Approach.** Four models share one preprocessing pipeline (one-hot
 encoding of the categorical features; log-scaling and standardisation
 for logistic regression only): a most-frequent-class baseline,
@@ -219,7 +219,7 @@ paired bootstrap resamples of the test set.
 <img src="report_files/figure-commonmark/fig-models-output-1.png"
 width="620" />
 
-Figure 3: Macro-F1 on the test set with 95% bootstrap intervals.
+Figure 2: Macro-F1 on the test set with 95% bootstrap intervals.
 
 </div>
 
@@ -229,7 +229,7 @@ Table 4: Test-set results. Accuracy looks much better than macro-F1
 because large classes dominate it.
 
 <div class="cell-output cell-output-display cell-output-markdown"
-data-execution_count="8">
+data-execution_count="7">
 
 | task     | model               | accuracy | balanced acc. | macro-F1 |
 |:---------|:--------------------|---------:|--------------:|---------:|
@@ -255,7 +255,7 @@ AUC is 0.978.
 <img src="report_files/figure-commonmark/fig-confusion-output-1.png"
 width="500" />
 
-Figure 4: Random Forest confusion matrix on the test set (row
+Figure 3: Random Forest confusion matrix on the test set (row
 percentages).
 
 </div>
@@ -265,7 +265,7 @@ percentages).
 <img src="report_files/figure-commonmark/fig-recall-output-1.png"
 width="520" />
 
-Figure 5: Recall per class for the three trained models.
+Figure 4: Recall per class for the three trained models.
 
 </div>
 
@@ -290,6 +290,11 @@ multi-class bottleneck.
 
 # Q3. Where does the model fail, and what drives its decisions?
 
+**Why it matters.** An analyst who acts on the model’s alerts needs to
+know which attacks it misses, what it confuses, and whether it relies on
+features that would not carry over to another network. *Code:
+`scripts/04_evaluate.py`.*
+
 **Approach.** We relate per-class recall to class size, list the most
 frequent confusions, compare the forest with two variants trained the
 same way (balanced class weights; the three TTL features `sttl`, `dttl`
@@ -304,7 +309,7 @@ threshold that still catches 99% of attacks.
 Table 5: The five most frequent Random Forest errors on the test set.
 
 <div class="cell-output cell-output-display cell-output-markdown"
-data-execution_count="11">
+data-execution_count="10">
 
 | true_class | predicted_class | flows | % of true class |
 |:-----------|:----------------|------:|:----------------|
@@ -323,7 +328,7 @@ data-execution_count="11">
 <img src="report_files/figure-commonmark/fig-variants-output-1.png"
 width="620" />
 
-Figure 6: Per-class recall of the Random Forest against two variants.
+Figure 5: Per-class recall of the Random Forest against two variants.
 
 </div>
 
@@ -335,7 +340,7 @@ features 0.492. The weakest class is Analysis (recall 0.0%).
 <img src="report_files/figure-commonmark/fig-importance-output-1.png"
 width="620" />
 
-Figure 7: The 15 most important features by permutation and by impurity.
+Figure 6: The 15 most important features by permutation and by impurity.
 
 </div>
 
@@ -345,7 +350,7 @@ Table 6: Binary alerting with the Random Forest: default threshold vs a
 threshold that keeps recall at 99%.
 
 <div class="cell-output cell-output-display cell-output-markdown"
-data-execution_count="14">
+data-execution_count="13">
 
 | Threshold rule | Cut-off | Precision | Recall | Missed attacks | False alarms | False-alarm rate |
 |:---|---:|:---|:---|---:|---:|:---|
@@ -381,7 +386,7 @@ cannot distinguish genuine semantic ambiguity from UNSW-NB15 labelling
 noise; moreover, threshold tuning (`0.445`) and TTL ablation
 (`rf_no_ttl`) were evaluated on the same official test set rather than a
 separate calibration split or live topology-shift benchmark, leaving
-real-world false-alarm drift unquantified. \`\`\`\[cite: 2\]
+real-world false-alarm drift unquantified.
 
 # Conclusion
 
@@ -421,7 +426,6 @@ true out-of-sample generalisation without train–test leakage. In
 production, teams should deploy scheduled retraining paired with
 automated drift monitoring on `sttl`, `sbytes`, connection-count
 distributions, alert volumes, and analyst-confirmed labels.
-\`\`\`\[cite: 3\]
 
 # Data science life cycle reflection
 
@@ -435,31 +439,22 @@ distributions, alert volumes, and analyst-confirmed labels.
 | 6\. Visualisation and communication | Figures and tables generated by code into this report | `scripts/04_evaluate.py`, `report/report.qmd` |
 | 7\. Deployment | Command-line pilot `scripts/predict.py`; one-command rebuild `generate_report.py` | README |
 
-Across the lifecycle, setbacks spanned every stage from problem framing
-to delivery. Data preparation (Phase 3: Cleaning and preparation) forced
-us to preserve non-standard flags and missing-like categories
-(`service = '-'`, `is_ftp_login` values outside `{0, 1}`) while
-accommodating unseen test `state` values (`ACC`, `CLO`). Moving into
-exploratory analysis (Phase 4: Exploratory analysis), strong
-collinearity (`is_ftp_login` vs. `ct_ftp_cmd`, `tcprtt` vs. `synack`)
-and overlapping attack medians complicated feature interpretation.
-Later, during modelling (Phase 5: Modelling), gains over the Decision
-Tree remained narrow (`0.5166` vs. `0.5034` macro-F1), dropping TTL
-features lowered macro-F1 to `0.4925`, and class weighting reduced
-`Normal` recall.
+The hardest phases were preparation and modelling. Preparation had to
+keep non-standard values (`service = '-'`, `is_ftp_login` outside {0,
+1}) and handle `state` values seen only in the test set (`ACC`, `CLO`);
+exploration revealed strong collinearity (`is_ftp_login` vs
+`ct_ftp_cmd`, `tcprtt` vs `synack`) and overlapping attack medians; and
+in modelling the forest’s gain over a single tree was narrow (0.5166 vs
+0.5034 macro-F1). What worked was building checks into each phase
+instead of adding them afterwards: checksums and provenance at
+acquisition, assertions at preparation, baselines, ablations and
+precision–recall trade-offs at modelling, and code-generated figures at
+reporting. For deployment, the command-line pilot `scripts/predict.py`
+ranks new flows by attack probability, and `python generate_report.py`
+regenerates this whole report from the raw files with one command and
+verifies the results against stored checksums.
 
-Our strongest practices were embedded directly into the workflow rather
-than bolted on afterward. Reproducible ingestion—anchored by a verified
-Kaggle mirror, checksums, licence notes, and provenance tracking—defined
-data acquisition (Phase 2: Data acquisition). Exploratory analysis
-(Phase 4: Exploratory analysis) paired non-parametric effect sizes with
-correlation checks to expose separability and overlap early. For
-modelling (Phase 5: Modelling), we benchmarked against simpler
-baselines, ran TTL ablations, and weighed precision/recall and
-class-weight trade-offs instead of relying on accuracy alone. Finally,
-reporting (Phase 6: Visualisation and communication) kept tables and
-figures code-driven and integrated Q1–Q3 limitations directly alongside
-the findings. 
+
 
 # Team contribution statement
 
@@ -508,10 +503,12 @@ and help with the flow of our report.
 
 # Individual reflections
 
-**Le Anh Quan** What I am most proud of is that this project let me
-build a better version of one I had done before, mainly by applying the
-Random Forest algorithm to the task. As team leader, I was also
-responsible for the modelling and evaluation stages.
+**Le Anh Quan**
+
+What I am most proud of is that this project let me build a better
+version of one I had done before, mainly by applying the Random Forest
+algorithm to the task. As team leader, I was also responsible for the
+modelling and evaluation stages.
 
 The hardest problem was detecting rare attack types in such an
 imbalanced dataset. I tried to improve both overall accuracy and the
@@ -535,64 +532,64 @@ compare how well they detect rare attacks.
 **Dang Dang Minh**
 
 In this project, I contributed to our UNSW NB15 Random Forest project
-with data collection, slide development, and report preparation. In data
-collection, I coordinated acquiring the official partitioned files
-through a verified Kaggle mirror, verifying checksums and licensing
-notes. With the presentation design, I structured the slide narrative,
-design slide and translate technical methodology that people with a
-non-technical background can understand. For the report, I edited and
-reviewed the writing and ensured each graph was correctly associated
-with its corresponding code. I also formatted the final document to make
-sure there was proper visual flow.
+with data collection, slide design, and report preparation. In data
+collection part, I collected the official, partitioned dataset from a
+verified Kaggle mirror, verifying checksums and licensing notes. With
+the presentation design, I structured the slide narrative, design slide
+and translate technical methodology that people with a non-technical
+background can understand. For the report, I edited and reviewed the
+writing and ensured each graph was correctly associated with its
+corresponding code. I also formatted the final document to make sure
+there was proper visual flow.
 
-One of the challenges our group faced was how to explain the class
+One of the challenge our group faced was how to explain the class
 imbalance, feature collinearity, and use of guards in the pipeline to
 the audience in simplified, non-technical terms. We had similar issues
 explaining this while attempting to scale vector diagrams to accommodate
-longer titles. We were able to work through these issues by reviewing
-and editing our material as many times as necessary.
+longer titles. After all, we were able to work through these issues by
+reviewing and editing our material as many times as necessary.
 
-From this project, I was able to learn more about reproducible data
+From this project, I have understand more about reproducible data
 acquisition, schemas, and reporting using code. I learned that, in order
 to avoid last minute issues, it is important to clearly outline the
 interface contract between the data, machine learning model, and
 presentation layer.
 
-On future projects, we should complete the outline of the report
-earlier, create and update a document that outlines what variable names
-will represent, and set aside time to proofread the document and make
-formatting changes.
+On future projects, I think our group should complete the outline of the
+report sooner, create and update a document that outlines what variable
+names will represent, and set some time to proofread the document and
+make formatting changes.
 
 **Nguyen Dinh Quy**
 
-My main responsibilities were data preparation, the exploratory analysis
-for Q1, and keeping the repository reproducible. Two moments in the Q1
-analysis changed how I think about choosing predictors.
+I was responsible for data preparation, the Q1 exploratory analysis and
+the repository. I wrote the schema checks and assertions in
+`01_prepare.py`, built the DuckDB store, produced the Kruskal–Wallis,
+Cliff’s delta and Spearman analyses in `02_eda.py`, and maintained the
+GitHub repository and the one-command rebuild.
 
-The first came when I chose a method for screening features. In earlier
-projects with a binary target I simply correlated each feature with the
-label using Pearson’s *r*, and I expected to do the same here. I then
-realised that this only works because a 0/1 label can be treated as a
-number. With ten unordered attack categories, any numeric coding is
-arbitrary, so a correlation with it means nothing. The multi-class
-equivalent is the variance explained by class (ANOVA η²). Because our
-byte and rate features are heavily skewed, we used its rank-based
-version, Kruskal–Wallis ε². I now ask what type the target is before
-picking a statistic, not after.
+My main challenge was choosing how to screen predictors. In earlier
+binary projects I correlated each feature with the label using Pearson’s
+*r*, and planned to do the same. I realised this only works because a
+0/1 label behaves like a number; with ten unordered classes any coding
+is arbitrary. I switched to the multi-class equivalent, η², in its
+rank-based form, Kruskal–Wallis ε², because our byte and rate features
+are heavily skewed.
 
-The second was comparing Q1 with the feature importance in Q3. I
-expected the features with the highest ε² to be the forest’s strongest
-predictors. Instead, `ct_dst_sport_ltm` and `ct_src_dport_ltm`, the top
-two by ε², ranked 27th and 29th by permutation importance. Meanwhile
-`smean`, 33rd by ε², ranked third. This showed me that a univariate test
-measures how well a feature separates the classes on its own, while the
-model values what a feature adds given all the others. The
-connection-count features carry overlapping information, so shuffling
-one costs little, and some features only become useful in combination.
-Had I selected features by ε² alone, I would have dropped one of the
-model’s most useful inputs. I will treat univariate tests as description
-and check model-based importance before making any decision about
-features.
+The biggest surprise came when comparing Q1 with Q3. The two features
+with the highest ε², `ct_dst_sport_ltm` and `ct_src_dport_ltm`, ranked
+only 27th and 29th by permutation importance, while `smean`, 33rd by ε²,
+ranked third. A univariate test shows how well a feature separates the
+classes alone; the model values what a feature adds given the others,
+and the connection-count features largely duplicate one another.
+Selecting features by ε² would have dropped a useful input.
+
+Working in a team, I learned that a reproducible pipeline lets each
+member change one stage without breaking another’s results.
+
+Next time, I would agree the analysis plan and Git workflow in the first
+week, so our commits are spread across the project rather than
+concentrated near the deadline.
 
 
 
@@ -653,23 +650,5 @@ Table 7: The 42 features of UNSW-NB15, grouped (after Moustafa and Slay,
 | Counts | `ct_src_ltm`, `ct_dst_ltm`, `ct_dst_src_ltm` | … share the source address / destination address / both |
 | Counts | `ct_src_dport_ltm`, `ct_dst_sport_ltm` | … share the source address and destination port / destination address and source port |
 | Counts | `ct_state_ttl`, `is_sm_ips_ports` | Count by connection state within TTL ranges; 1 if source and destination address and port are identical |
-
-</div>
-
-<div id="fig-srcdst">
-
-<img src="report_files/figure-commonmark/fig-srcdst-output-1.png"
-width="600" />
-
-Figure 8: Source vs destination features by class (training data).
-
-</div>
-
-<div id="fig-pr">
-
-<img src="report_files/figure-commonmark/fig-pr-output-1.png"
-width="440" />
-
-Figure 9: Precision–recall curves for binary detection.
 
 </div>

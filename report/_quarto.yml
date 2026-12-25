@@ -12,6 +12,11 @@ format:
       x: 2.5cm
       y: 2.5cm
     section-numbering: "1.1"
+    # Let long tables continue on the next page instead of jumping whole to it
+    # (which left half-empty pages and pushed the report over the 10-page limit).
+    include-in-header:
+      text: |
+        #show figure: set block(breakable: true)
 
 execute:
   echo: false      # code lives in scripts/; the report shows results

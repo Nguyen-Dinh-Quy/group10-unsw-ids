@@ -50,7 +50,7 @@ best_params = json.loads(config.BEST_PARAMS_PATH.read_text(encoding="utf-8"))
 rf, rf_b = m["multi"]["rf"], m["binary"]["rf"]
 ```
 
-GitHub repository: *https://github.com/Nguyen-Dinh-Quy/group10-unsw-ids.git*
+GitHub repository: <https://github.com/Nguyen-Dinh-Quy/group10-unsw-ids>
 
 <!-- TEAM: every number below is filled in by code from outputs/. Text marked
 "TEAM:" is a prompt for your own writing; delete the prompt when done. -->
@@ -63,7 +63,7 @@ GitHub repository: *https://github.com/Nguyen-Dinh-Quy/group10-unsw-ids.git*
 
 ```{python}
 #| label: tbl-classes
-#| tbl-cap: "The ten classes of `attack_cat` (descriptions after Moustafa and Slay, 2016)."
+#| tbl-cap: "The ten classes of `attack_cat` (descriptions after Moustafa and Slay, 2016). The classes are highly imbalanced, so accuracy alone would be misleading."
 #| tbl-colwidths: [20, 11, 11, 58]
 CLASS_INFO = {
     "Normal": "Legitimate traffic (label 0)",
@@ -109,14 +109,16 @@ md(audit_tbl.fillna(""), colalign=("left", "right", "right", "left"))
 
 # Q1. What distinguishes each attack category from normal traffic?
 
+**Why it matters.** Knowing which flow features separate each attack from normal traffic tells analysts what to monitor, and gives a check on whether the models in Q2 and Q3 learn sensible signals. *Code: `scripts/02_eda.py`.*
+
 **Approach.** Per-class medians were computed inside DuckDB with SQL (`outputs/tables/q1_sql_medians.sql`). Because every test on `{python} f"{n_train:,}"` rows is "significant", features are ranked by effect size: Kruskal–Wallis ε² across all classes, and Cliff's delta for each attack class against Normal (delta = P(attack > normal) − P(attack < normal), from −1 to 1). Source and destination features were paired with a regular expression on column names (`^[sd](bytes|pkts|ttl|load|mean|loss)$`).
 
 **Why rank-based effect sizes rather than Pearson correlation.** A common screen for predictors is to correlate each feature with the target. For the binary label this is Pearson's point-biserial *r*; for the ten unordered classes of `attack_cat` a correlation has no meaning, because any numeric coding of the classes is arbitrary, and the multi-class equivalent is the share of variance explained by class (η² from one-way ANOVA). We use the rank-based versions of both: Kruskal–Wallis ε² in place of η² (Kruskal and Wallis, 1952; Tomczak and Tomczak, 2014), and Cliff's delta, the rank-biserial correlation, in place of *r* (Cliff, 1993). There are three reasons. First, the byte, packet, load and rate features are heavily right-skewed with long tails, so mean-based measures are driven by a few extreme flows, while ranks are not. Second, ANOVA and Pearson inference assume roughly normal groups with similar variances, which these features do not have. Third, rank measures do not change under any monotone transformation (such as a log), and neither do the threshold splits of a decision tree, so they describe the features the way the Random Forest uses them. The same reasoning leads us to use Spearman rather than Pearson correlation to find redundant feature pairs. These measures look at one feature at a time and cannot see interactions or redundancy, so Q3 checks which features the trained model actually relies on (permutation importance).
 
 ```{python}
-#| label: fig-balance
-#| fig-cap: "Flows per class. The classes are highly imbalanced, so accuracy alone would be misleading."
-Image(fig("q1_class_balance"), width=620)
+#| label: tbl-kruskal
+#| tbl-cap: "Features that best separate the ten classes (Kruskal–Wallis effect size ε²)."
+md(table("q1_kruskal").head(6)[["feature", "epsilon_squared"]], floatfmt=".3f")
 ```
 
 ```{python}
@@ -125,18 +127,14 @@ Image(fig("q1_class_balance"), width=620)
 Image(fig("q1_effect_sizes"), width=560)
 ```
 
-```{python}
-#| label: tbl-kruskal
-#| tbl-cap: "Features that best separate the ten classes (Kruskal–Wallis effect size ε²)."
-md(table("q1_kruskal").head(6)[["feature", "epsilon_squared"]], floatfmt=".3f")
-```
-
 **Discussion**
 
 Connection-count, rate, and TTL features create strong rank-based separation across classes, led by `ct_dst_sport_ltm` ($\varepsilon^2 = 0.7006$), `ct_src_dport_ltm` ($\varepsilon^2 = 0.5959$), `sttl` ($\varepsilon^2 = 0.5885$), `ct_srv_dst` ($\varepsilon^2 = 0.5555$), `ct_dst_ltm` ($\varepsilon^2 = 0.5480$), and `ct_srv_src` ($\varepsilon^2 = 0.5377$). In practice, these patterns reflect coarse behavioural regimes rather than clean payload signatures: `Generic` looks like high-rate, single-direction flooding (median `rate` = 125,000.0, `dbytes` = 0, `ct_srv_src` = 26), whereas `Normal` shows bidirectional exchanges (median `sbytes` = 1,470, `dbytes` = 1,112, `sttl` = 31, `dttl` = 29). However, multiple attack classes collapse onto nearly identical medians—for instance, `DoS`, `Analysis`, and `Backdoor` all share a median `dur` of 0.000009, `rate` of 111,111.0, `sttl` of 254, `dttl` of 0, and `dbytes` of 0—explaining why marginal rank tests overstate how easily a classifier can tell them apart. At the same time, Kruskal–Wallis tests and Cliff’s delta are marginal, univariate summaries that ignore multivariate interactions and collinearity among flow descriptors (such as Spearman $\rho = 1.0000$ between `is_ftp_login` and `ct_ftp_cmd`, 0.9996 between `trans_depth` and `ct_flw_http_mthd`, and 0.9968 between `tcprtt` and `synack`). Furthermore, `service = '-'` accounts for 94,168 training rows and 47,153 test rows, and `is_ftp_login` contains values outside {0, 1} (22 in train, 4 in test), meaning categorical and flag semantics are coarser than ideal.
 
 
 # Q2. How well does a Random Forest detect and classify attacks compared with simpler models?
+
+**Why it matters.** A Random Forest is harder to explain and heavier to run than a single tree or a linear model, so it is only worth deploying if it is clearly better on the classes that matter. *Code: `scripts/03_train.py`, `scripts/04_evaluate.py`.*
 
 **Approach.** Four models share one preprocessing pipeline (one-hot encoding of the categorical features; log-scaling and standardisation for logistic regression only): a most-frequent-class baseline, multinomial logistic regression, a decision tree and a Random Forest (`{python} str(best_params)`, 200 trees, chosen by 5-fold stratified cross-validation on the training data, scored by macro-F1). All are trained on the training file and evaluated once on the test file, for the 10-class and the binary task. Macro-F1 gives every class equal weight; 95% intervals come from `{python} m["n_bootstrap"]` paired bootstrap resamples of the test set.
 
@@ -178,6 +176,8 @@ In binary detection, the Random Forest's gains over simpler models are increment
 Across all trained models, Generic and Normal (and largely Exploits and Reconnaissance) are classified most reliably, whereas Analysis and Backdoor are the hardest across the board (with Random Forest reaching 0.0% recall on Analysis and very low recall on Backdoor and DoS). Finally, the wide gap between overall accuracy (0.757 in 10-class; 0.870 in binary) and macro-F1 reflects severe class imbalance: Normal and Generic dominate total flow count and mask under-detection of minority attacks, whereas macro-F1 weights every class equally and exposes the multi-class bottleneck.
 
 # Q3. Where does the model fail, and what drives its decisions?
+
+**Why it matters.** An analyst who acts on the model's alerts needs to know which attacks it misses, what it confuses, and whether it relies on features that would not carry over to another network. *Code: `scripts/04_evaluate.py`.*
 
 **Approach.** We relate per-class recall to class size, list the most frequent confusions, compare the forest with two variants trained the same way (balanced class weights; the three TTL features `sttl`, `dttl` and `ct_state_ttl` removed), and measure feature importance by permutation (drop in macro-F1 when one feature is shuffled, on a stratified 20,000-row test sample) next to the forest's built-in impurity importance. For binary alerts we choose the highest probability threshold that still catches 99% of attacks.
 
@@ -221,7 +221,6 @@ md(thr.rename(columns={"rule": "Threshold rule", "threshold": "Cut-off",
 **Discussion**
 
 Misclassifications are structured rather than random. The largest raw error is `Normal` predicted as `Fuzzers` (7,659 flows, 20.70% of 37,000), while `DoS` (4,089 flows) is frequently absorbed into `Exploits` (1,824, 44.61%) and `Backdoor` (1,159, 28.34%), `Analysis` (677 flows) records `0.0000` recall (509, 75.18%, as `Exploits`), and `Backdoor` (583 flows) records `0.1698` recall (459, 78.73%, as `Exploits`). Re-weighting via `rf_balanced` raises balanced accuracy to `0.6270` and boosts recall on `Backdoor` (`0.6895`) and `Shellcode` (`0.8915`), yet lowers macro-F1 to `0.5125` and accuracy to `0.6930` as `Normal` recall falls from `0.7561` to `0.6284`—an unsustainable alert burden for SOC triage. On the binary side, shifting from `0.500` to `0.445` reduces missed attacks from 726 to 435 (`0.9904` recall) at the cost of 1,160 additional false alarms (11,122 total, `30.06%` false-alarm rate). Finally, `sttl` dominates both permutation (`0.1471`) and impurity (`0.1664`) importance, and removing TTL features drops 10-class macro-F1 to `0.4925` (`0.7530` accuracy), confirming reliance on network-specific hop/OS artefacts. However, these error and ablation diagnostics are restricted to post-hoc flow features without packet payloads, host context, or analyst-verified incident labels, so we cannot distinguish genuine semantic ambiguity from UNSW-NB15 labelling noise; moreover, threshold tuning (`0.445`) and TTL ablation (`rf_no_ttl`) were evaluated on the same official test set rather than a separate calibration split or live topology-shift benchmark, leaving real-world false-alarm drift unquantified.
-```[cite: 2]
 
 # Conclusion
 
@@ -232,9 +231,6 @@ For Q2, binary detection performs strongly (0.8703 accuracy, 0.8641 macro-F1, 0.
 For Q3, errors cluster in `Exploits` overlap and `Normal` false alarms: `Normal` $\rightarrow$ `Fuzzers` (7,659 flows, 20.70%), `DoS` $\rightarrow$ `Exploits` (1,824, 44.61%), and `Analysis` at 0.0% recall (75.18% predicted as `Exploits`). Balanced class weights raise balanced accuracy to 0.6270 and lift minority recall, but reduce 10-class macro-F1 to 0.5125 and accuracy to 0.6930. Finally, `sttl` leads both permutation (0.1471) and impurity (0.1664) importance, and removing TTL features drops macro-F1 to 0.4925 (0.7530 accuracy), highlighting fragility to topology shifts.
 
 Future work should validate the pipeline on newer post-2020 enterprise captures and multi-network benchmarks covering encrypted traffic and modern routing. It should also complement the official UNSW-NB15 split with deduplicated and time- or host-grouped validation splits to measure true out-of-sample generalisation without train–test leakage. In production, teams should deploy scheduled retraining paired with automated drift monitoring on `sttl`, `sbytes`, connection-count distributions, alert volumes, and analyst-confirmed labels.
-```[cite: 3]
-
-
 
 # Data science life cycle reflection
 
@@ -248,9 +244,8 @@ Future work should validate the pipeline on newer post-2020 enterprise captures 
 | 6. Visualisation and communication | Figures and tables generated by code into this report | `scripts/04_evaluate.py`, `report/report.qmd` |
 | 7. Deployment | Command-line pilot `scripts/predict.py`; one-command rebuild `generate_report.py` | README |
 
-Across the lifecycle, setbacks spanned every stage from problem framing to delivery. Data preparation (Phase 3: Cleaning and preparation) forced us to preserve non-standard flags and missing-like categories (`service = '-'`, `is_ftp_login` values outside `{0, 1}`) while accommodating unseen test `state` values (`ACC`, `CLO`). Moving into exploratory analysis (Phase 4: Exploratory analysis), strong collinearity (`is_ftp_login` vs. `ct_ftp_cmd`, `tcprtt` vs. `synack`) and overlapping attack medians complicated feature interpretation. Later, during modelling (Phase 5: Modelling), gains over the Decision Tree remained narrow (`0.5166` vs. `0.5034` macro-F1), dropping TTL features lowered macro-F1 to `0.4925`, and class weighting reduced `Normal` recall.
+The hardest phases were preparation and modelling. Preparation had to keep non-standard values (`service = '-'`, `is_ftp_login` outside {0, 1}) and handle `state` values seen only in the test set (`ACC`, `CLO`); exploration revealed strong collinearity (`is_ftp_login` vs `ct_ftp_cmd`, `tcprtt` vs `synack`) and overlapping attack medians; and in modelling the forest's gain over a single tree was narrow (0.5166 vs 0.5034 macro-F1). What worked was building checks into each phase instead of adding them afterwards: checksums and provenance at acquisition, assertions at preparation, baselines, ablations and precision–recall trade-offs at modelling, and code-generated figures at reporting. For deployment, the command-line pilot `scripts/predict.py` ranks new flows by attack probability, and `python generate_report.py` regenerates this whole report from the raw files with one command and verifies the results against stored checksums.
 
-Our strongest practices were embedded directly into the workflow rather than bolted on afterward. Reproducible ingestion—anchored by a verified Kaggle mirror, checksums, licence notes, and provenance tracking—defined data acquisition (Phase 2: Data acquisition). Exploratory analysis (Phase 4: Exploratory analysis) paired non-parametric effect sizes with correlation checks to expose separability and overlap early. For modelling (Phase 5: Modelling), we benchmarked against simpler baselines, ran TTL ablations, and weighed precision/recall and class-weight trade-offs instead of relying on accuracy alone. Finally, reporting (Phase 6: Visualisation and communication) kept tables and figures code-driven and integrated Q1–Q3 limitations directly alongside the findings.
 {{< pagebreak >}}
 
 # Team contribution statement
@@ -270,6 +265,7 @@ All three team members contributed equitably throughout the project, reviewed on
 # Individual reflections
 
 **Le Anh Quan**
+
 What I am most proud of is that this project let me build a better version of one I had done before, mainly by applying the Random Forest algorithm to the task. As team leader, I was also responsible for the modelling and evaluation stages.
 
 The hardest problem was detecting rare attack types in such an imbalanced dataset. I tried to improve both overall accuracy and the model’s ability to identify these attacks, but I could not achieve both. Balanced class weights, for example, raised recall on Backdoor and Shellcode, but lowered accuracy from 0.757 to 0.693 and caused more normal traffic to be flagged.
@@ -290,12 +286,15 @@ On future projects, I think our group should complete the outline of the report 
 
 **Nguyen Dinh Quy**
 
-My main responsibilities were data preparation, the exploratory analysis for Q1, and keeping the repository reproducible. Two moments in the Q1 analysis changed how I think about choosing predictors.
+I was responsible for data preparation, the Q1 exploratory analysis and the repository. I wrote the schema checks and assertions in `01_prepare.py`, built the DuckDB store, produced the Kruskal–Wallis, Cliff's delta and Spearman analyses in `02_eda.py`, and maintained the GitHub repository and the one-command rebuild.
 
-The first came when I chose a method for screening features. In earlier projects with a binary target I simply correlated each feature with the label using Pearson's *r*, and I expected to do the same here. I then realised that this only works because a 0/1 label can be treated as a number. With ten unordered attack categories, any numeric coding is arbitrary, so a correlation with it means nothing. The multi-class equivalent is the variance explained by class (ANOVA η²). Because our byte and rate features are heavily skewed, we used its rank-based version, Kruskal–Wallis ε². I now ask what type the target is before picking a statistic, not after.
+My main challenge was choosing how to screen predictors. In earlier binary projects I correlated each feature with the label using Pearson's *r*, and planned to do the same. I realised this only works because a 0/1 label behaves like a number; with ten unordered classes any coding is arbitrary. I switched to the multi-class equivalent, η², in its rank-based form, Kruskal–Wallis ε², because our byte and rate features are heavily skewed.
 
-The second was comparing Q1 with the feature importance in Q3. I expected the features with the highest ε² to be the forest's strongest predictors. Instead, `ct_dst_sport_ltm` and `ct_src_dport_ltm`, the top two by ε², ranked 27th and 29th by permutation importance. Meanwhile `smean`, 33rd by ε², ranked third. This showed me that a univariate test measures how well a feature separates the classes on its own, while the model values what a feature adds given all the others. The connection-count features carry overlapping information, so shuffling one costs little, and some features only become useful in combination. Had I selected features by ε² alone, I would have dropped one of the model's most useful inputs. I will treat univariate tests as description and check model-based importance before making any decision about features.
+The biggest surprise came when comparing Q1 with Q3. The two features with the highest ε², `ct_dst_sport_ltm` and `ct_src_dport_ltm`, ranked only 27th and 29th by permutation importance, while `smean`, 33rd by ε², ranked third. A univariate test shows how well a feature separates the classes alone; the model values what a feature adds given the others, and the connection-count features largely duplicate one another. Selecting features by ε² would have dropped a useful input.
 
+Working in a team, I learned that a reproducible pipeline lets each member change one stage without breaking another's results.
+
+Next time, I would agree the analysis plan and Git workflow in the first week, so our commits are spread across the project rather than concentrated near the deadline.
 
 {{< pagebreak >}}
 
@@ -338,15 +337,3 @@ Each row of the data is one flow, a connection between a source (the side that o
 | Counts | `ct_state_ttl`, `is_sm_ips_ports` | Count by connection state within TTL ranges; 1 if source and destination address and port are identical |
 
 : The 42 features of UNSW-NB15, grouped (after Moustafa and Slay, 2015). {#tbl-features tbl-colwidths="[14,32,54]"}
-
-```{python}
-#| label: fig-srcdst
-#| fig-cap: "Source vs destination features by class (training data)."
-Image(fig("q1_source_vs_destination"), width=600)
-```
-
-```{python}
-#| label: fig-pr
-#| fig-cap: "Precision–recall curves for binary detection."
-Image(fig("q2_precision_recall"), width=440)
-```
