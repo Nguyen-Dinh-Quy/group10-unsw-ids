@@ -265,6 +265,32 @@ All three team members contributed equitably throughout the project, reviewed on
 
 # Individual reflections
 
+**Le Anh Quan**
+
+What I am most proud of is that this project let me build a better
+version of one I had done before, mainly by applying the Random Forest
+algorithm to the task. As team leader, I was also responsible for the
+modelling and evaluation stages.
+
+The hardest problem was detecting rare attack types in such an imbalanced
+dataset. I tried to improve both overall accuracy and the model's ability
+to identify these attacks, but I could not achieve both. Balanced class
+weights, for example, raised recall on Backdoor and Shellcode, but
+lowered accuracy from 0.757 to 0.693 and caused more normal traffic to
+be flagged.
+
+One important decision was the alert threshold. I chose a cut-off of
+0.445 to keep attack recall at 99%. This reduced missed attacks from 726
+to 435, at the cost of 1,160 additional false alarms. Since the threshold
+was selected on the test set, it still needs to be validated on separate
+data.
+
+Teamwork went smoothly, as we held frequent meetings to keep each other
+up to date. Through this project, I gained a better understanding of
+Random Forests and the trade-offs involved in evaluating them. If I did
+the project again, I would try other models besides Random Forest and
+compare how well they detect rare attacks.
+
 **Dang Dang Minh**
 
 In this project, I contributed to our UNSW-NB15 Random Forest project across three core responsibilities: data collection, slide design, and report assembly. In data collection, I coordinated acquiring the official partitioned files through a verified Kaggle mirror, verifying checksums and licensing notes, and documenting lab-generated quirks such as swapped train/test naming and overlapping feature medians so downstream scripts began from audited inputs. For presentation design, I structured the slide narrative, design slide and do plain-language summaries to translate technical methodology so that non-specialist audiences can understand our project. For the report, I synthesized prose across sections, verified that tables and figures matched code-generated outputs, and assembled the final document with consistent framing.

@@ -507,6 +507,32 @@ and help with the flow of our report.
 
 # Individual reflections
 
+**Le Anh Quan**
+
+What I am most proud of is that this project let me build a better
+version of one I had done before, mainly by applying the Random Forest
+algorithm to the task. As team leader, I was also responsible for the
+modelling and evaluation stages.
+
+The hardest problem was detecting rare attack types in such an
+imbalanced dataset. I tried to improve both overall accuracy and the
+model’s ability to identify these attacks, but I could not achieve both.
+Balanced class weights, for example, raised recall on Backdoor and
+Shellcode, but lowered accuracy from 0.757 to 0.693 and caused more
+normal traffic to be flagged.
+
+One important decision was the alert threshold. I chose a cut-off of
+0.445 to keep attack recall at 99%. This reduced missed attacks from 726
+to 435, at the cost of 1,160 additional false alarms. Since the
+threshold was selected on the test set, it still needs to be validated
+on separate data.
+
+Teamwork went smoothly, as we held frequent meetings to keep each other
+up to date. Through this project, I gained a better understanding of
+Random Forests and the trade-offs involved in evaluating them. If I did
+the project again, I would try other models besides Random Forest and
+compare how well they detect rare attacks.
+
 **Dang Dang Minh**
 
 In this project, I contributed to our UNSW-NB15 Random Forest project
@@ -570,37 +596,6 @@ Had I selected features by ε² alone, I would have dropped one of the
 model’s most useful inputs. I will treat univariate tests as description
 and check model-based importance before making any decision about
 features.
-
-
-
-Nguyen Dinh Quy
-
-I handled the data preparation, the EDA, and keeping the repository
-reproducible. I learned two lessons when doing my work.
-
-The first came when I chose a method for screening features. In earlier
-projects with a binary target I simply correlated each feature with the
-label using Pearson’s r, and I expected to do the same here. I then
-realised that this only works because a 0/1 label can be treated as a
-number. With ten unordered attack categories, any numeric coding is
-arbitrary, so a correlation with it means nothing. The multi-class
-equivalent is the variance explained by class (ANOVA η²). Because our
-byte and rate features are heavily skewed, we used its rank-based
-version, Kruskal–Wallis ε². I now ask what type the target is before
-picking a statistic, not after.
-
-The second was comparing Q1 with the feature importance in Q3. I
-expected the features with the highest ε² to be the forest’s strongest
-predictors. Instead, ct_dst_sport_ltm and ct_src_dport_ltm, the top two
-by ε², ranked 27th and 29th by permutation importance. Meanwhile smean,
-33rd by ε², ranked third. This showed me that a univariate test measures
-how well a feature separates the classes on its own, while the model
-values what a feature adds given all the others. The connection-count
-features carry overlapping information, so shuffling one costs little,
-and some features only become useful in combination. Had I selected
-features by ε² alone, I would have dropped one of the model’s most
-useful inputs. I will treat univariate tests as description and check
-model-based importance before making any decision about features.
 
 
 
