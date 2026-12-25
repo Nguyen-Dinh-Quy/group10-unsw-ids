@@ -59,9 +59,33 @@ GitHub repository: *https://github.com/Nguyen-Dinh-Quy/group10-unsw-ids.git*
 
 **Problem.** Security analysts must decide which network flows are malicious and what kind of attack they are, at a volume no person can inspect. We ask whether a Random Forest trained on flow statistics can (a) detect attacks and (b) name the attack category, and where it cannot be trusted.
 
-**Dataset.** UNSW-NB15 was created by Moustafa and Slay (2015) in the Cyber Range Lab of UNSW Canberra with the IXIA PerfectStorm tool: real normal traffic mixed with synthetic attacks of nine types. We use the authors' partitioned files: `{python} f"{n_train:,}"` training and `{python} f"{n_test:,}"` test flows, each with 42 features (3 categorical: protocol, service, connection state; 39 numeric: sizes, rates, timings, TTLs and connection counts) and two targets, `label` (attack or normal) and `attack_cat` (Normal or one of nine attack types). Because UNSW's site was offline during the university shutdown, the files were downloaded from a Kaggle mirror of the official release; row counts and class counts match the authors' figures, and SHA-256 checksums are in `data/raw/SHA256SUMS.txt`. Use is free for academic research with citation of the authors.
+**Dataset.** UNSW-NB15 was created by Moustafa and Slay (2015) in the Cyber Range Lab of UNSW Canberra with the IXIA PerfectStorm tool: real normal traffic mixed with synthetic attacks of nine types. We use the authors' partitioned files: `{python} f"{n_train:,}"` training and `{python} f"{n_test:,}"` test flows, each with 42 features (3 categorical: protocol, service, connection state; 39 numeric: sizes, rates, timings, TTLs and connection counts) and two targets, `label` (attack or normal) and `attack_cat` (Normal or one of nine attack types). Because UNSW's site was offline during the university shutdown, the files were downloaded from a Kaggle mirror of the official release; row counts and class counts match the authors' figures, and SHA-256 checksums are in `data/raw/SHA256SUMS.txt`. Use is free for academic research with citation of the authors. @tbl-classes lists the ten classes; a glossary of the features is in the appendix (@tbl-features).
 
-**Data preparation.** `scripts/01_prepare.py` reads both files with an explicit schema and checks keys, targets and label consistency with assertions; nothing is removed, because the official split is the benchmark. Table 1 lists what the checks found.
+```{python}
+#| label: tbl-classes
+#| tbl-cap: "The ten classes of `attack_cat` (descriptions after Moustafa and Slay, 2016)."
+#| tbl-colwidths: [20, 11, 11, 58]
+CLASS_INFO = {
+    "Normal": "Legitimate traffic (label 0)",
+    "Generic": "Attacks that work against any block cipher",
+    "Exploits": "Use of a known software vulnerability",
+    "Fuzzers": "Malformed input sent to make a program fail",
+    "DoS": "Overloading a server so users cannot reach it",
+    "Reconnaissance": "Scanning and probing to gather information",
+    "Analysis": "Port scans, spam and HTML-file attacks",
+    "Backdoor": "Bypassing authentication for hidden remote access",
+    "Shellcode": "Code payload an exploit uses to take control",
+    "Worms": "Self-replicating malware that spreads on its own",
+}
+cls = table("class_counts")
+cls["description"] = cls["class"].map(CLASS_INFO)
+for c in ["train", "test"]:
+    cls[c] = cls[c].map("{:,}".format)
+md(cls[["class", "train", "test", "description"]],
+   colalign=("left", "right", "right", "left"))
+```
+
+**Data preparation.** `scripts/01_prepare.py` reads both files with an explicit schema and checks keys, targets and label consistency with assertions; nothing is removed, because the official split is the benchmark. @tbl-audit lists what the checks found.
 
 ```{python}
 #| label: tbl-audit
@@ -86,6 +110,8 @@ md(audit_tbl.fillna(""), colalign=("left", "right", "right", "left"))
 # Q1. What distinguishes each attack category from normal traffic?
 
 **Approach.** Per-class medians were computed inside DuckDB with SQL (`outputs/tables/q1_sql_medians.sql`). Because every test on `{python} f"{n_train:,}"` rows is "significant", features are ranked by effect size: Kruskal–Wallis ε² across all classes, and Cliff's delta for each attack class against Normal (delta = P(attack > normal) − P(attack < normal), from −1 to 1). Source and destination features were paired with a regular expression on column names (`^[sd](bytes|pkts|ttl|load|mean|loss)$`).
+
+**Why rank-based effect sizes rather than Pearson correlation.** A common screen for predictors is to correlate each feature with the target. For the binary label this is Pearson's point-biserial *r*; for the ten unordered classes of `attack_cat` a correlation has no meaning, because any numeric coding of the classes is arbitrary, and the multi-class equivalent is the share of variance explained by class (η² from one-way ANOVA). We use the rank-based versions of both: Kruskal–Wallis ε² in place of η² (Kruskal and Wallis, 1952; Tomczak and Tomczak, 2014), and Cliff's delta, the rank-biserial correlation, in place of *r* (Cliff, 1993). There are three reasons. First, the byte, packet, load and rate features are heavily right-skewed with long tails, so mean-based measures are driven by a few extreme flows, while ranks are not. Second, ANOVA and Pearson inference assume roughly normal groups with similar variances, which these features do not have. Third, rank measures do not change under any monotone transformation (such as a log), and neither do the threshold splits of a decision tree, so they describe the features the way the Random Forest uses them. The same reasoning leads us to use Spearman rather than Pearson correlation to find redundant feature pairs. These measures look at one feature at a time and cannot see interactions or redundancy, so Q3 checks which features the trained model actually relies on (permutation importance).
 
 ```{python}
 #| label: fig-balance
@@ -233,7 +259,7 @@ Our strongest practices were embedded directly into the workflow rather than bol
 
 All three team members contributed equitably throughout the project, reviewed one another's work during integration checkpoints, and resolved minor version-control and formatting issues collaboratively without any unresolved contribution disputes.
 
-**Use of generative AI.** Generative AI was used to suggest initial drafts and structures for the discussion part of the report, which the group then reviewed, edited, and adapted to match our actual UNSW-NB15 findings, analysis, and voice.
+**Use of generative AI.** Generative AI was used to suggest initial drafts and structures for the discussion part of the report, which the group then reviewed, edited, and adapted to match our actual UNSW-NB15 findings, analysis, and voice. AI is also used to help form modularized scripts, which avoids packing functions and callers in a single file, and help with the flow of our report.
 
 {{< pagebreak >}}
 
@@ -251,7 +277,21 @@ For future projects, our team could work more effectively by freezing the report
 
 {{< pagebreak >}}
 
+Nguyen Dinh Quy
+
+I handled the data preparation, the EDA, and keeping the repository reproducible. I learned two lessons when doing my work.
+
+The first came when I chose a method for screening features. In earlier projects with a binary target I simply correlated each feature with the label using Pearson's r, and I expected to do the same here. I then realised that this only works because a 0/1 label can be treated as a number. With ten unordered attack categories, any numeric coding is arbitrary, so a correlation with it means nothing. The multi-class equivalent is the variance explained by class (ANOVA η²). Because our byte and rate features are heavily skewed, we used its rank-based version, Kruskal–Wallis ε². I now ask what type the target is before picking a statistic, not after.
+
+The second was comparing Q1 with the feature importance in Q3. I expected the features with the highest ε² to be the forest's strongest predictors. Instead, ct_dst_sport_ltm and ct_src_dport_ltm, the top two by ε², ranked 27th and 29th by permutation importance. Meanwhile smean, 33rd by ε², ranked third. This showed me that a univariate test measures how well a feature separates the classes on its own, while the model values what a feature adds given all the others. The connection-count features carry overlapping information, so shuffling one costs little, and some features only become useful in combination. Had I selected features by ε² alone, I would have dropped one of the model's most useful inputs. I will treat univariate tests as description and check model-based importance before making any decision about features.
+
+{{< pagebreak >}}
+
 # References
+
+Cliff, N. (1993). Dominance statistics: ordinal analyses to answer ordinal questions. *Psychological Bulletin*, 114(3), 494–509.
+
+Kruskal, W. H. and Wallis, W. A. (1952). Use of ranks in one-criterion variance analysis. *Journal of the American Statistical Association*, 47(260), 583–621.
 
 Moustafa, N. and Slay, J. (2015). UNSW-NB15: a comprehensive data set for network intrusion detection systems (UNSW-NB15 network data set). *Military Communications and Information Systems Conference (MilCIS)*, IEEE.
 
@@ -259,9 +299,33 @@ Moustafa, N. and Slay, J. (2016). The evaluation of network anomaly detection sy
 
 Pedregosa, F. et al. (2011). Scikit-learn: machine learning in Python. *Journal of Machine Learning Research*, 12, 2825–2830.
 
+Tomczak, M. and Tomczak, E. (2014). The need to report effect size estimates revisited: an overview of some recommended measures of effect size. *Trends in Sport Sciences*, 1(21), 19–25.
+
 {{< pagebreak >}}
 
 # Appendix
+
+Each row of the data is one flow, a connection between a source (the side that opens it) and a destination. A leading `s` in a feature name means source to destination, a leading `d` destination to source. The full original descriptions are in `outputs/tables/data_dictionary.csv`.
+
+| Group | Features | Meaning |
+|:---|:---|:---|
+| Connection | `dur`, `proto`, `service`, `state` | Duration (s); transport protocol; application service (`-` if none identified); connection state, e.g. FIN, INT, CON |
+| Connection | `rate` | Not documented by the dataset authors; most likely packets per second |
+| Volume | `spkts`, `dpkts`; `sbytes`, `dbytes` | Packets and bytes sent by each side |
+| Volume | `sload`, `dload`; `smean`, `dmean` | Bits per second and mean packet size of each side |
+| Volume | `sloss`, `dloss` | Packets retransmitted or dropped by each side |
+| Timing | `sinpkt`, `dinpkt`; `sjit`, `djit` | Mean time between packets and its jitter (ms), each side |
+| Timing | `synack`, `ackdat`, `tcprtt` | TCP handshake: SYN to SYN-ACK, SYN-ACK to ACK, and their sum (round-trip time) |
+| Header | `sttl`, `dttl` | Time-to-live of each side's packets; depends on the sender's operating system and hop count |
+| Header | `swin`, `dwin`; `stcpb`, `dtcpb` | TCP window size; TCP initial sequence number (effectively random) |
+| Content | `trans_depth`, `response_body_len`, `ct_flw_http_mthd` | HTTP: pipelined requests, size of the server's response, flows using methods such as GET and POST |
+| Content | `is_ftp_login`, `ct_ftp_cmd` | FTP: 1 if a user and password were used (a few rows exceed 1); flows with an FTP command |
+| Counts | `ct_srv_src`, `ct_srv_dst` | Of the last 100 connections, how many share this service and source / destination address |
+| Counts | `ct_src_ltm`, `ct_dst_ltm`, `ct_dst_src_ltm` | … share the source address / destination address / both |
+| Counts | `ct_src_dport_ltm`, `ct_dst_sport_ltm` | … share the source address and destination port / destination address and source port |
+| Counts | `ct_state_ttl`, `is_sm_ips_ports` | Count by connection state within TTL ranges; 1 if source and destination address and port are identical |
+
+: The 42 features of UNSW-NB15, grouped (after Moustafa and Slay, 2015). {#tbl-features tbl-colwidths="[14,32,54]"}
 
 ```{python}
 #| label: fig-srcdst

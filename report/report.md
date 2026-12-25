@@ -1,6 +1,6 @@
 # Detecting and Classifying Network Attacks with Random Forests on UNSW-NB15
 Le Anh Quan (team leader), Dang Dang Minh, Nguyen Dinh Quy
-2026-12-24
+2026-12-25
 
 GitHub repository:
 *https://github.com/Nguyen-Dinh-Quy/group10-unsw-ids.git*
@@ -28,18 +28,47 @@ university shutdown, the files were downloaded from a Kaggle mirror of
 the official release; row counts and class counts match the authors’
 figures, and SHA-256 checksums are in `data/raw/SHA256SUMS.txt`. Use is
 free for academic research with citation of the authors.
+<a href="#tbl-classes" class="quarto-xref">Table 1</a> lists the ten
+classes; a glossary of the features is in the appendix
+(<a href="#tbl-features" class="quarto-xref">Table 7</a>).
+
+<div id="tbl-classes">
+
+Table 1: The ten classes of `attack_cat` (descriptions after Moustafa
+and Slay, 2016).
+
+<div class="cell-output cell-output-display cell-output-markdown"
+data-execution_count="34">
+
+| class | train | test | description |
+|:---|---:|---:|:---|
+| Normal | 56,000 | 37,000 | Legitimate traffic (label 0) |
+| Generic | 40,000 | 18,871 | Attacks that work against any block cipher |
+| Exploits | 33,393 | 11,132 | Use of a known software vulnerability |
+| Fuzzers | 18,184 | 6,062 | Malformed input sent to make a program fail |
+| DoS | 12,264 | 4,089 | Overloading a server so users cannot reach it |
+| Reconnaissance | 10,491 | 3,496 | Scanning and probing to gather information |
+| Analysis | 2,000 | 677 | Port scans, spam and HTML-file attacks |
+| Backdoor | 1,746 | 583 | Bypassing authentication for hidden remote access |
+| Shellcode | 1,133 | 378 | Code payload an exploit uses to take control |
+| Worms | 130 | 44 | Self-replicating malware that spreads on its own |
+
+</div>
+
+</div>
 
 **Data preparation.** `scripts/01_prepare.py` reads both files with an
 explicit schema and checks keys, targets and label consistency with
 assertions; nothing is removed, because the official split is the
-benchmark. Table 1 lists what the checks found.
+benchmark. <a href="#tbl-audit" class="quarto-xref">Table 2</a> lists
+what the checks found.
 
 <div id="tbl-audit">
 
-Table 1: Data audit produced by 01_prepare.py (train / test).
+Table 2: Data audit produced by 01_prepare.py (train / test).
 
 <div class="cell-output cell-output-display cell-output-markdown"
-data-execution_count="2">
+data-execution_count="35">
 
 | check | train | test | note |
 |:---|---:|---:|:---|
@@ -81,6 +110,28 @@ from −1 to 1). Source and destination features were paired with a
 regular expression on column names
 (`^[sd](bytes|pkts|ttl|load|mean|loss)$`).
 
+**Why rank-based effect sizes rather than Pearson correlation.** A
+common screen for predictors is to correlate each feature with the
+target. For the binary label this is Pearson’s point-biserial *r*; for
+the ten unordered classes of `attack_cat` a correlation has no meaning,
+because any numeric coding of the classes is arbitrary, and the
+multi-class equivalent is the share of variance explained by class (η²
+from one-way ANOVA). We use the rank-based versions of both:
+Kruskal–Wallis ε² in place of η² (Kruskal and Wallis, 1952; Tomczak and
+Tomczak, 2014), and Cliff’s delta, the rank-biserial correlation, in
+place of *r* (Cliff, 1993). There are three reasons. First, the byte,
+packet, load and rate features are heavily right-skewed with long tails,
+so mean-based measures are driven by a few extreme flows, while ranks
+are not. Second, ANOVA and Pearson inference assume roughly normal
+groups with similar variances, which these features do not have. Third,
+rank measures do not change under any monotone transformation (such as a
+log), and neither do the threshold splits of a decision tree, so they
+describe the features the way the Random Forest uses them. The same
+reasoning leads us to use Spearman rather than Pearson correlation to
+find redundant feature pairs. These measures look at one feature at a
+time and cannot see interactions or redundancy, so Q3 checks which
+features the trained model actually relies on (permutation importance).
+
 <div id="fig-balance">
 
 <img src="report_files/figure-commonmark/fig-balance-output-1.png"
@@ -103,11 +154,11 @@ most separating features. Red: higher than normal traffic; blue: lower.
 
 <div id="tbl-kruskal">
 
-Table 2: Features that best separate the ten classes (Kruskal–Wallis
+Table 3: Features that best separate the ten classes (Kruskal–Wallis
 effect size ε²).
 
 <div class="cell-output cell-output-display cell-output-markdown"
-data-execution_count="5">
+data-execution_count="38">
 
 | feature          | epsilon_squared |
 |:-----------------|----------------:|
@@ -174,11 +225,11 @@ Figure 3: Macro-F1 on the test set with 95% bootstrap intervals.
 
 <div id="tbl-models">
 
-Table 3: Test-set results. Accuracy looks much better than macro-F1
+Table 4: Test-set results. Accuracy looks much better than macro-F1
 because large classes dominate it.
 
 <div class="cell-output cell-output-display cell-output-markdown"
-data-execution_count="7">
+data-execution_count="40">
 
 | task     | model               | accuracy | balanced acc. | macro-F1 |
 |:---------|:--------------------|---------:|--------------:|---------:|
@@ -250,10 +301,10 @@ threshold that still catches 99% of attacks.
 
 <div id="tbl-confusions">
 
-Table 4: The five most frequent Random Forest errors on the test set.
+Table 5: The five most frequent Random Forest errors on the test set.
 
 <div class="cell-output cell-output-display cell-output-markdown"
-data-execution_count="10">
+data-execution_count="43">
 
 | true_class | predicted_class | flows | % of true class |
 |:-----------|:----------------|------:|:----------------|
@@ -290,11 +341,11 @@ Figure 7: The 15 most important features by permutation and by impurity.
 
 <div id="tbl-threshold">
 
-Table 5: Binary alerting with the Random Forest: default threshold vs a
+Table 6: Binary alerting with the Random Forest: default threshold vs a
 threshold that keeps recall at 99%.
 
 <div class="cell-output cell-output-display cell-output-markdown"
-data-execution_count="13">
+data-execution_count="46">
 
 | Threshold rule | Cut-off | Precision | Recall | Missed attacks | False alarms | False-alarm rate |
 |:---|---:|:---|:---|---:|---:|:---|
@@ -491,6 +542,13 @@ for visual polish and final proofreading.
 
 # References
 
+Cliff, N. (1993). Dominance statistics: ordinal analyses to answer
+ordinal questions. *Psychological Bulletin*, 114(3), 494–509.
+
+Kruskal, W. H. and Wallis, W. A. (1952). Use of ranks in one-criterion
+variance analysis. *Journal of the American Statistical Association*,
+47(260), 583–621.
+
 Moustafa, N. and Slay, J. (2015). UNSW-NB15: a comprehensive data set
 for network intrusion detection systems (UNSW-NB15 network data set).
 *Military Communications and Information Systems Conference (MilCIS)*,
@@ -504,9 +562,43 @@ Global Perspective*, 25(1–3), 18–31.
 Pedregosa, F. et al. (2011). Scikit-learn: machine learning in Python.
 *Journal of Machine Learning Research*, 12, 2825–2830.
 
+Tomczak, M. and Tomczak, E. (2014). The need to report effect size
+estimates revisited: an overview of some recommended measures of effect
+size. *Trends in Sport Sciences*, 1(21), 19–25.
+
 
 
 # Appendix
+
+Each row of the data is one flow, a connection between a source (the
+side that opens it) and a destination. A leading `s` in a feature name
+means source to destination, a leading `d` destination to source. The
+full original descriptions are in `outputs/tables/data_dictionary.csv`.
+
+<div id="tbl-features">
+
+Table 7: The 42 features of UNSW-NB15, grouped (after Moustafa and Slay,
+2015).
+
+| Group | Features | Meaning |
+|:---|:---|:---|
+| Connection | `dur`, `proto`, `service`, `state` | Duration (s); transport protocol; application service (`-` if none identified); connection state, e.g. FIN, INT, CON |
+| Connection | `rate` | Not documented by the dataset authors; most likely packets per second |
+| Volume | `spkts`, `dpkts`; `sbytes`, `dbytes` | Packets and bytes sent by each side |
+| Volume | `sload`, `dload`; `smean`, `dmean` | Bits per second and mean packet size of each side |
+| Volume | `sloss`, `dloss` | Packets retransmitted or dropped by each side |
+| Timing | `sinpkt`, `dinpkt`; `sjit`, `djit` | Mean time between packets and its jitter (ms), each side |
+| Timing | `synack`, `ackdat`, `tcprtt` | TCP handshake: SYN to SYN-ACK, SYN-ACK to ACK, and their sum (round-trip time) |
+| Header | `sttl`, `dttl` | Time-to-live of each side’s packets; depends on the sender’s operating system and hop count |
+| Header | `swin`, `dwin`; `stcpb`, `dtcpb` | TCP window size; TCP initial sequence number (effectively random) |
+| Content | `trans_depth`, `response_body_len`, `ct_flw_http_mthd` | HTTP: pipelined requests, size of the server’s response, flows using methods such as GET and POST |
+| Content | `is_ftp_login`, `ct_ftp_cmd` | FTP: 1 if a user and password were used (a few rows exceed 1); flows with an FTP command |
+| Counts | `ct_srv_src`, `ct_srv_dst` | Of the last 100 connections, how many share this service and source / destination address |
+| Counts | `ct_src_ltm`, `ct_dst_ltm`, `ct_dst_src_ltm` | … share the source address / destination address / both |
+| Counts | `ct_src_dport_ltm`, `ct_dst_sport_ltm` | … share the source address and destination port / destination address and source port |
+| Counts | `ct_state_ttl`, `is_sm_ips_ports` | Count by connection state within TTL ranges; 1 if source and destination address and port are identical |
+
+</div>
 
 <div id="fig-srcdst">
 
