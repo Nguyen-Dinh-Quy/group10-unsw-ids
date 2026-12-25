@@ -38,7 +38,7 @@ Table 1: The ten classes of `attack_cat` (descriptions after Moustafa
 and Slay, 2016).
 
 <div class="cell-output cell-output-display cell-output-markdown"
-data-execution_count="34">
+data-execution_count="2">
 
 | class | train | test | description |
 |:---|---:|---:|:---|
@@ -68,7 +68,7 @@ what the checks found.
 Table 2: Data audit produced by 01_prepare.py (train / test).
 
 <div class="cell-output cell-output-display cell-output-markdown"
-data-execution_count="35">
+data-execution_count="3">
 
 | check | train | test | note |
 |:---|---:|---:|:---|
@@ -158,7 +158,7 @@ Table 3: Features that best separate the ten classes (Kruskal–Wallis
 effect size ε²).
 
 <div class="cell-output cell-output-display cell-output-markdown"
-data-execution_count="38">
+data-execution_count="6">
 
 | feature          | epsilon_squared |
 |:-----------------|----------------:|
@@ -229,7 +229,7 @@ Table 4: Test-set results. Accuracy looks much better than macro-F1
 because large classes dominate it.
 
 <div class="cell-output cell-output-display cell-output-markdown"
-data-execution_count="40">
+data-execution_count="8">
 
 | task     | model               | accuracy | balanced acc. | macro-F1 |
 |:---------|:--------------------|---------:|--------------:|---------:|
@@ -304,7 +304,7 @@ threshold that still catches 99% of attacks.
 Table 5: The five most frequent Random Forest errors on the test set.
 
 <div class="cell-output cell-output-display cell-output-markdown"
-data-execution_count="43">
+data-execution_count="11">
 
 | true_class | predicted_class | flows | % of true class |
 |:-----------|:----------------|------:|:----------------|
@@ -345,7 +345,7 @@ Table 6: Binary alerting with the Random Forest: default threshold vs a
 threshold that keeps recall at 99%.
 
 <div class="cell-output cell-output-display cell-output-markdown"
-data-execution_count="46">
+data-execution_count="14">
 
 | Threshold rule | Cut-off | Precision | Recall | Missed attacks | False alarms | False-alarm rate |
 |:---|---:|:---|:---|---:|---:|:---|
@@ -499,7 +499,9 @@ unresolved contribution disputes.
 **Use of generative AI.** Generative AI was used to suggest initial
 drafts and structures for the discussion part of the report, which the
 group then reviewed, edited, and adapted to match our actual UNSW-NB15
-findings, analysis, and voice.
+findings, analysis, and voice. AI is also used to help form modularized
+scripts, which avoids packing functions and callers in a single file,
+and help with the flow of our report.
 
 
 
@@ -537,6 +539,68 @@ For future projects, our team could work more effectively by freezing
 the report and deck outline earlier, maintaining a shared glossary of
 metric and file names during drafting, and scheduling a dedicated buffer
 for visual polish and final proofreading.
+
+**Nguyen Dinh Quy**
+
+My main responsibilities were data preparation, the exploratory analysis
+for Q1, and keeping the repository reproducible. Two moments in the Q1
+analysis changed how I think about choosing predictors.
+
+The first came when I chose a method for screening features. In earlier
+projects with a binary target I simply correlated each feature with the
+label using Pearson’s *r*, and I expected to do the same here. I then
+realised that this only works because a 0/1 label can be treated as a
+number. With ten unordered attack categories, any numeric coding is
+arbitrary, so a correlation with it means nothing. The multi-class
+equivalent is the variance explained by class (ANOVA η²). Because our
+byte and rate features are heavily skewed, we used its rank-based
+version, Kruskal–Wallis ε². I now ask what type the target is before
+picking a statistic, not after.
+
+The second was comparing Q1 with the feature importance in Q3. I
+expected the features with the highest ε² to be the forest’s strongest
+predictors. Instead, `ct_dst_sport_ltm` and `ct_src_dport_ltm`, the top
+two by ε², ranked 27th and 29th by permutation importance. Meanwhile
+`smean`, 33rd by ε², ranked third. This showed me that a univariate test
+measures how well a feature separates the classes on its own, while the
+model values what a feature adds given all the others. The
+connection-count features carry overlapping information, so shuffling
+one costs little, and some features only become useful in combination.
+Had I selected features by ε² alone, I would have dropped one of the
+model’s most useful inputs. I will treat univariate tests as description
+and check model-based importance before making any decision about
+features.
+
+
+
+Nguyen Dinh Quy
+
+I handled the data preparation, the EDA, and keeping the repository
+reproducible. I learned two lessons when doing my work.
+
+The first came when I chose a method for screening features. In earlier
+projects with a binary target I simply correlated each feature with the
+label using Pearson’s r, and I expected to do the same here. I then
+realised that this only works because a 0/1 label can be treated as a
+number. With ten unordered attack categories, any numeric coding is
+arbitrary, so a correlation with it means nothing. The multi-class
+equivalent is the variance explained by class (ANOVA η²). Because our
+byte and rate features are heavily skewed, we used its rank-based
+version, Kruskal–Wallis ε². I now ask what type the target is before
+picking a statistic, not after.
+
+The second was comparing Q1 with the feature importance in Q3. I
+expected the features with the highest ε² to be the forest’s strongest
+predictors. Instead, ct_dst_sport_ltm and ct_src_dport_ltm, the top two
+by ε², ranked 27th and 29th by permutation importance. Meanwhile smean,
+33rd by ε², ranked third. This showed me that a univariate test measures
+how well a feature separates the classes on its own, while the model
+values what a feature adds given all the others. The connection-count
+features carry overlapping information, so shuffling one costs little,
+and some features only become useful in combination. Had I selected
+features by ε² alone, I would have dropped one of the model’s most
+useful inputs. I will treat univariate tests as description and check
+model-based importance before making any decision about features.
 
 
 

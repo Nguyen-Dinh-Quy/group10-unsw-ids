@@ -275,15 +275,13 @@ After this project, I have deepened my understanding of reproducible acquisition
 
 For future projects, our team could work more effectively by freezing the report and deck outline earlier, maintaining a shared glossary of metric and file names during drafting, and scheduling a dedicated buffer for visual polish and final proofreading.
 
-{{< pagebreak >}}
+**Nguyen Dinh Quy**
 
-Nguyen Dinh Quy
+My main responsibilities were data preparation, the exploratory analysis for Q1, and keeping the repository reproducible. Two moments in the Q1 analysis changed how I think about choosing predictors.
 
-I handled the data preparation, the EDA, and keeping the repository reproducible. I learned two lessons when doing my work.
+The first came when I chose a method for screening features. In earlier projects with a binary target I simply correlated each feature with the label using Pearson's *r*, and I expected to do the same here. I then realised that this only works because a 0/1 label can be treated as a number. With ten unordered attack categories, any numeric coding is arbitrary, so a correlation with it means nothing. The multi-class equivalent is the variance explained by class (ANOVA η²). Because our byte and rate features are heavily skewed, we used its rank-based version, Kruskal–Wallis ε². I now ask what type the target is before picking a statistic, not after.
 
-The first came when I chose a method for screening features. In earlier projects with a binary target I simply correlated each feature with the label using Pearson's r, and I expected to do the same here. I then realised that this only works because a 0/1 label can be treated as a number. With ten unordered attack categories, any numeric coding is arbitrary, so a correlation with it means nothing. The multi-class equivalent is the variance explained by class (ANOVA η²). Because our byte and rate features are heavily skewed, we used its rank-based version, Kruskal–Wallis ε². I now ask what type the target is before picking a statistic, not after.
-
-The second was comparing Q1 with the feature importance in Q3. I expected the features with the highest ε² to be the forest's strongest predictors. Instead, ct_dst_sport_ltm and ct_src_dport_ltm, the top two by ε², ranked 27th and 29th by permutation importance. Meanwhile smean, 33rd by ε², ranked third. This showed me that a univariate test measures how well a feature separates the classes on its own, while the model values what a feature adds given all the others. The connection-count features carry overlapping information, so shuffling one costs little, and some features only become useful in combination. Had I selected features by ε² alone, I would have dropped one of the model's most useful inputs. I will treat univariate tests as description and check model-based importance before making any decision about features.
+The second was comparing Q1 with the feature importance in Q3. I expected the features with the highest ε² to be the forest's strongest predictors. Instead, `ct_dst_sport_ltm` and `ct_src_dport_ltm`, the top two by ε², ranked 27th and 29th by permutation importance. Meanwhile `smean`, 33rd by ε², ranked third. This showed me that a univariate test measures how well a feature separates the classes on its own, while the model values what a feature adds given all the others. The connection-count features carry overlapping information, so shuffling one costs little, and some features only become useful in combination. Had I selected features by ε² alone, I would have dropped one of the model's most useful inputs. I will treat univariate tests as description and check model-based importance before making any decision about features.
 
 {{< pagebreak >}}
 
